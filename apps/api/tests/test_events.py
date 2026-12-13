@@ -276,3 +276,22 @@ def test_event_start_requires_an_explicit_timezone_string(event_api) -> None:
         .json()["starts_at"]
         .endswith("Z")
     )
+
+
+def test_seed_renews_catalogue_without_touching_previous_occurrences(db_session) -> None:
+    from scene_api.seed_events import seed
+
+    day = datetime(2026, 12, 28, 18, 31, tzinfo=UTC)
+    assert seed(db_session, now=day) == 6
+    db_session.execute(text("UPDATE events SET available_seats = 0, archived_at = now()"))
+    db_session.commit()
+    assert seed(db_session, now=day) == 0
+    assert seed(db_session, now=day + timedelta(days=7)) == 6
+    assert (
+        db_session.scalar(
+            text(
+                "SELECT count(*) FROM events WHERE available_seats = 0 AND archived_at IS NOT NULL"
+            )
+        )
+        == 6
+    )
