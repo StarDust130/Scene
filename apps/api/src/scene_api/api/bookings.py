@@ -1,0 +1,67 @@
+from datetime import datetime
+from decimal import Decimal
+from uuid import UUID
+
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict
+
+from ..booking_service import create_booking
+from ..db.booking import Booking, BookingStatus
+from ..db.event import Event
+from .auth import AuthenticatedUser, Database
+from .event_schemas import Seats, Timestamp
+
+router = APIRouter(prefix="/api", tags=["bookings"])
+
+
+class BookingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tickets: Seats
+
+
+class BookingEvent(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    venue: str
+    city: str
+    starts_at: Timestamp
+    archived_at: Timestamp | None
+
+
+class BookingView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    event_id: UUID
+    tickets: int
+    unit_price: Decimal
+    total_price: Decimal
+    booked_at: Timestamp
+    status: BookingStatus
+    cancelled_at: Timestamp | None
+    event: BookingEvent
+    can_cancel: bool
+
+    @classmethod
+    def from_record(cls, row: Booking, event: Event, now: datetime) -> "BookingView":
+        return cls(
+            id=row.id,
+            event_id=row.event_id,
+            tickets=row.tickets,
+            unit_price=row.unit_price,
+            total_price=row.total_price,
+            booked_at=row.booked_at,
+            status=row.status,
+            cancelled_at=row.cancelled_at,
+            event=BookingEvent.model_validate(event),
+            can_cancel=row.status == "confirmed" and event.starts_at > now,
+        )
+
+
+@router.post("/events/{event_id}/book", status_code=201)
+def book(
+    event_id: UUID, payload: BookingRequest, user: AuthenticatedUser, session: Database
+) -> BookingView:
+    return BookingView.from_record(*create_booking(session, event_id, user.id, payload.tickets))
