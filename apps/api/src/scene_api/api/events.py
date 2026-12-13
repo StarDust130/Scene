@@ -53,6 +53,32 @@ def find_event(session: Database, event_id: UUID, *, lock: bool = False) -> Even
     return event
 
 
+def page(session: Database, user: AuthenticatedUser, filters: Pagination) -> EventPage:
+    query = select(Event).where(Event.archived_at.is_(None))
+    if filters.include_past:
+        if user.role != "admin":
+            raise HTTPException(403, "Administrator access is required.")
+    else:
+        query = query.where(Event.starts_at > datetime.now(UTC))
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(
+        query.order_by(Event.starts_at, Event.code).offset(filters.offset).limit(filters.limit)
+    )
+    return EventPage(
+        items=[EventView.model_validate(event) for event in rows],
+        total=total,
+        offset=filters.offset,
+        limit=filters.limit,
+    )
+
+
+@router.get("")
+def list_events(
+    session: Database, user: AuthenticatedUser, filters: Annotated[Pagination, Query()]
+) -> EventPage:
+    return page(session, user, filters)
+
+
 
 @router.post("", status_code=201, dependencies=[Admin])
 def create_event(payload: EventCreate, session: Database) -> EventView:
