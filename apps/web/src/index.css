@@ -29,3 +29,33 @@ input,select,textarea{display:block;width:100%;margin-top:6px;border:1px solid v
 .wrap{width:min(calc(100% - 2 * var(--pad)),1380px);margin:auto;padding-block:32px 120px}
 @keyframes arrive{from{opacity:.3;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.welcome{display:grid;grid-template-columns:1.08fr 1fr;min-height:100dvh}
+.welcome header{display:flex;flex-direction:column;padding:clamp(24px,4vw,72px);background:radial-gradient(#14141335 1px,transparent 1px) 0 0/6px 6px,var(--coral);color:var(--ink);position:relative;overflow:hidden}
+.welcome h1{background:var(--ink);padding:8px 19px 12px;border-radius:12px;align-self:start;line-height:.6}
+.billboard{margin:auto 0;padding-top:40px}
+.billboard p{font-size:clamp(52px,6.4vw,116px);line-height:.96;letter-spacing:-.075em}
+.billboard em{font-style:normal;color:var(--paper);text-shadow:3px 4px var(--ink)}
+.billboard img{height:clamp(260px,41vh,530px);width:100%;margin:12px auto 0;filter:drop-shadow(6px 10px 0 #301b1830)}
+.welcome section{display:grid;place-items:center;padding:40px var(--pad)}
+.welcome .stack{width:min(100%,414px);grid-template-columns:minmax(0,1fr);gap:13px}
+.welcome h2{font-size:clamp(34px,3.2vw,54px)}
+.welcome .kicker{color:var(--lime)}
+.welcome form{margin:13px 0 4px}
+.welcome .btn{min-height:52px}
+.alternative{display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px}
+.alternative:hover{color:var(--lime)}
+.alternative svg{width:19px}
+.alternative:has(svg){border:1px solid var(--line);border-radius:10px;min-height:50px}
+.password{position:relative}
+.password input{padding-right:54px}
+.password button{position:absolute;bottom:3px;right:6px}
+.otp{font:700 26px Space,sans-serif;letter-spacing:.45em;text-align:center}
+@media(max-width:760px){
+.welcome{display:block}
+.welcome header{flex-direction:row;align-items:center;justify-content:space-between;padding:16px 6vw;height:140px}
+.welcome h1{align-self:center}
+.billboard{padding:0}
+.billboard p{display:none}
+.billboard img{width:36vw;height:120px;margin:0}
+.welcome section{padding:30px 6vw}
+}

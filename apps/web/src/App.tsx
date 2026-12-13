@@ -1,3 +1,5 @@
+import {Brand,Art} from './Ui'
+import {Eye,EyeOff,Mail,Smartphone,Ticket} from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AdminEvents } from './AdminEvents';
@@ -75,6 +77,7 @@ function AuthPage() {
       const result = await authRequest<{ challenge_id: string; resend_after: number }>(
         'phone/send', { phone: '+91' + phone },
       );
+      if (!result.challenge_id || typeof result.challenge_id !== 'string' || !Number.isInteger(result.resend_after) || result.resend_after < 0) throw new Error();
       setChallenge(result.challenge_id);
       setSeconds(result.resend_after);
       setRetryAt(Date.now() + result.resend_after * 1000);
@@ -112,7 +115,7 @@ function AuthPage() {
       setChallenge(null);
       setPhone('');
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : 'Could not verify the code. Try again.');
+      setMessage(error instanceof ApiError && error.status === 401 ? 'Incorrect, expired or exhausted code. Check the digits or request a new code when available.' : error instanceof ApiError ? error.message : 'Could not verify the code. Try again.');
     } finally {
       setBusy(false);
     }
@@ -203,37 +206,40 @@ function AuthPage() {
   );
 
   return (
-    <main className="min-h-dvh bg-[#171713] text-[#f7f6ef] md:grid md:grid-cols-[1fr_1fr]">
-      <header className="flex flex-col justify-between bg-[#d8fa68] p-8 text-[#171713] md:p-16">
-        <h1 className="text-5xl font-black tracking-tighter">scene.</h1>
-        <p className="mt-10 max-w-sm text-3xl font-semibold tracking-tight md:text-6xl">
-          Your city.<br />Your people.<br />Your scene.
-        </p>
+    <main className="welcome">
+      <header>
+        <h1><Brand/></h1>
+        <div className="billboard">
+          <p className="display">Your city.<br/>Your people.<br/><em>Your scene.</em></p>
+          <Art size={580} name={showDemo?'popcorn-ticket':challenge?'retro-phone-verification':register?'happy-popcorn':'retro-performer-ticket'}/>
+        </div>
       </header>
-      <section className="mx-auto flex w-full max-w-lg flex-col justify-center px-8 py-12">
+      <section>
+        <div className="stack">
+        <p className="kicker">{showDemo?'Reviewer access':challenge?'Mobile verification':register && (useEmail || !phoneEnabled)?'Join Scene':'Welcome to Scene'}</p>
         {token ? <p role="status">Restoring your session…</p> : showDemo ? <>
-          <h2 className="mb-2 text-3xl font-semibold">Try Scene</h2>
-          <p className="mb-5 text-[#c7c5b8]">Explore with a fresh demo account. No personal details or SMS required.</p>
+          <h2 >Try Scene</h2>
+          <p className="note">Explore with a fresh demo account. No personal details or SMS required. Reservations are temporary, with limits per booking, account and event.</p>
           <p className="mb-5 text-sm">Demo phone: 0000000000<br />OTP: 000000</p>
           <form className="grid gap-5" onSubmit={submitDemo}>
             <label>Demo phone<input name="phone" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} defaultValue="0000000000" required disabled={busy} /></label>
             <label>Demo OTP<input name="code" type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} defaultValue="000000" required disabled={busy} /></label>
-            <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] disabled:opacity-60" disabled={busy}>{busy ? 'Opening demo…' : 'Enter demo'}</button>
+            <button className="btn" disabled={busy}>{busy ? 'Opening demo…' : 'Enter demo'}</button>
           </form>
-          <button className="mt-6 self-start underline" disabled={busy} onClick={() => { setShowDemo(false); setMessage(''); }}>Back to sign in</button>
+          <button className="alternative" disabled={busy} onClick={() => { setShowDemo(false); setMessage(''); }}>Back to sign in</button>
         </> : phoneEnabled === null ? <p role="status">Loading sign-in options…</p> : phoneEnabled && !useEmail ? <>
-          <h2 className="mb-2 text-3xl font-semibold">{challenge ? 'Enter your code' : 'Sign in with your phone'}</h2>
-          <p className="mb-7 text-[#c7c5b8]">{challenge ? `Enter the six-digit code sent to +91 ${phone}.` : 'We’ll send a one-time code to your Indian mobile number.'}</p>
+          <h2 >{challenge ? 'Enter your code' : 'Sign in with your phone'}</h2>
+          <p className="note">{challenge ? `Enter the six-digit code sent to +91 ${phone}.` : 'We’ll send a one-time code to your Indian mobile number.'}</p>
           <form className="grid gap-5" onSubmit={submitPhone}>
             {challenge ? (
-              <label>Verification code<input name="code" key={challenge} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} /></label>
+              <label>Verification code<input className="otp" autoFocus name="code" key={challenge} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} /></label>
             ) : (
               <div className="grid grid-cols-[auto_1fr] items-end gap-3">
                 <span className="rounded-md border border-[#77776b] bg-[#22221c] p-3" aria-label="India country code">+91</span>
-                <label>Phone number<input name="number" type="tel" inputMode="numeric" autoComplete="tel-national" pattern={demoEnabled ? '([6-9][0-9]{9}|0000000000)' : '[6-9][0-9]{9}'} required maxLength={10} value={phone} onChange={(event) => { setPhone(event.target.value); setRetryAt(0); setSeconds(0); }} disabled={busy} /></label>
+                <label>Phone number<input placeholder="10-digit mobile" name="number" type="tel" inputMode="numeric" autoComplete="tel-national" pattern={demoEnabled ? '([6-9][0-9]{9}|0000000000)' : '[6-9][0-9]{9}'} required maxLength={10} value={phone} onChange={(event) => { setPhone(event.target.value); setRetryAt(0); setSeconds(0); }} disabled={busy} /></label>
               </div>
             )}
-            <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] transition-opacity disabled:opacity-60" disabled={busy || (!challenge && seconds > 0)}>
+            <button className="btn" disabled={busy || (!challenge && seconds > 0)}>
               {busy ? (challenge ? 'Verifying…' : 'Sending…') : challenge ? 'Verify code' : seconds ? `Send available in ${seconds}s` : isDemoNumber ? 'Continue to demo' : 'Send SMS code'}
             </button>
             {challenge && <div className="flex flex-wrap gap-5 text-sm">
@@ -241,24 +247,25 @@ function AuthPage() {
               <button type="button" className="underline" disabled={busy} onClick={() => { setChallenge(null); setMessage(''); }}>Change number</button>
             </div>}
           </form>
-          <button className="mt-6 self-start underline" disabled={busy} onClick={() => { setUseEmail(true); setMessage(''); }}>Use email instead</button>
+          <button className="alternative" disabled={busy} onClick={() => { setUseEmail(true); setMessage(''); }}><Mail/>Use email instead</button>
         </> : <>
-          <h2 className="mb-8 text-3xl font-semibold">{register ? 'Create an account' : 'Welcome back'}</h2>
+          <h2 >{register ? 'Create an account' : 'Welcome back'}</h2>
           <form onSubmit={submit} className="grid gap-5">
             {register && <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>}
             <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-            <label>Password<input name="password" type={visible ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 12 : undefined} maxLength={128} /></label>
-            <button type="button" aria-pressed={visible} className="w-fit text-sm underline" onClick={() => setVisible(!visible)}>{visible ? 'Hide password' : 'Show password'}</button>
-            <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] transition-opacity disabled:opacity-60" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
+            <div className="password"><label>Password<input aria-describedby={register?"hint":undefined} name="password" type={visible ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 12 : undefined} maxLength={128} /></label>
+            <button type="button" className="icon" aria-label={visible?"Hide password":"Show password"} onClick={() => setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</button></div>{register&&<span id="hint" className="note">Use at least 12 characters.</span>}
+            <button className="btn" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
           </form>
-          <button className="mt-6 self-start underline" disabled={busy} onClick={() => {
-            setRegister(!register);
+          <button className="alternative" disabled={busy} onClick={() => {
+            setVisible(false); setRegister(!register);
             setMessage('');
           }}>{register ? 'Back to sign in' : 'Create an account'}</button>
-          {phoneEnabled && <button className="mt-4 self-start underline" disabled={busy} onClick={() => { setUseEmail(false); setMessage(''); }}>Use phone instead</button>}
+          {phoneEnabled && <button className="alternative" disabled={busy} onClick={() => { setVisible(false); setUseEmail(false); setMessage(''); }}><Smartphone/>Use phone instead</button>}
         </>}
-        {!user && !token && !showDemo && demoEnabled && <button className="mt-6 self-start text-sm text-[#c7c5b8] underline underline-offset-4" disabled={busy} onClick={() => { setShowDemo(true); setMessage(''); }}>Try demo</button>}
+        {!user && !token && !showDemo && demoEnabled && <button className="alternative" disabled={busy} onClick={() => { setShowDemo(true); setMessage(''); }}><Ticket/> Try demo</button>}
         {message && <p className="mt-5 text-[#ffb9a7]" role="alert">{message}</p>}
+        </div>
       </section>
     </main>
   );
