@@ -1,3 +1,4 @@
+import { Analytics } from './Analytics';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -8,7 +9,6 @@ import {
   ChevronDown,
   Compass,
   Film,
-  LogOut,
   MapPin,
   Search,
   Ticket,
@@ -116,57 +116,38 @@ function Cities({
   }, [token, onUnauthorized, version]);
   const matches = cities?.filter((city) => city.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <Dialog title="Where are you?" close={close}>
-      <div className="stack">
-        {local ? (
-          <p>Scene currently serves Bengaluru only. Browse without sharing your location.</p>
-        ) : (
-          <div className="row">
-            <Art name="retro-city-map" size={82} />
-            <label className="flex-1">
-              Find a city
-              <input type="search" value={query} onChange={(e) => search(e.target.value)} />
-            </label>
-          </div>
-        )}
-        <button className="outlineBtn" disabled={message === 'Locating…'} onClick={detect}>
-          Use my location
-        </button>
-        <p className="note">Compare nearby cinemas on this device. Only your selected city is saved.</p>
-        {message && <p aria-live="polite">{message}</p>}
-        {suggestion && (
-          <button className="btn" onClick={() => select(suggestion.city, suggestion.point)}>
-            Use {suggestion.city}
-          </button>
-        )}
-        {!local && (
-          <button className="btn" onClick={() => select('')}>
-            All cities
-          </button>
-        )}
-        {error ? (
-          <Failure
-            error="Unable to load cities."
-            retry={() => {
-              fail(false);
-              retry(version + 1);
-            }}
-          />
-        ) : !matches ? (
-          <p role="status">Loading cities…</p>
-        ) : matches.length ? (
-          <div className="grid grid-cols-2 gap-2">
-            {matches.map((city) => (
-              <button className="outlineBtn" key={city} onClick={() => select(city)}>
-                {city}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p>No matching cities with upcoming events.</p>
-        )}
-      </div>
-    </Dialog>
+    <Dialog title="Choose your city" close={close}>
+  <div className="flex flex-col items-center px-5 py-6 text-center">
+    <div className="relative mb-5">
+      <div className="absolute inset-0 rounded-full bg-amber-400/10 blur-2xl" />
+      <Art name="retro-city-map" size={140} />
+    </div>
+
+    <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-500">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      Available now
+    </span>
+
+    <h2 className="text-3xl font-bold tracking-tight">
+      Hello, Bengaluru!
+    </h2>
+
+    <p className="mt-2 max-w-[280px] text-sm leading-relaxed opacity-60">
+      Scene is currently available exclusively in Bengaluru for this demo.
+    </p>
+
+    <button
+      className="btn mt-7 w-full"
+      onClick={() => select('Bengaluru')}
+    >
+      Explore Bengaluru →
+    </button>
+
+    <p className="mt-4 text-xs opacity-40">
+      More cities. More stories. Coming soon.
+    </p>
+  </div>
+</Dialog>
   );
 }
 
@@ -265,7 +246,7 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
                 <div className="overview stack">
                   <p className="kicker">Scene operations</p>
                   <h2>Welcome, {user.name}</h2>
-                  <Overview token={token} onUnauthorized={onUnauthorized} />
+                  <Analytics token={token} onUnauthorized={onUnauthorized} />
                   <div className="row">
                     <Link className="btn" to="/admin/events">
                       Open catalogue
@@ -317,8 +298,8 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
         </NavLink>
         {admin && <Link to="/admin">Admin</Link>}
         {pathname !== '/account' && (
-          <button className="icon" aria-label="Sign out" onClick={logout}>
-            <LogOut size={19} />
+          <button className="logoutAction" onClick={logout}>
+            Logout
           </button>
         )}
       </header>
@@ -381,27 +362,5 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
         />
       )}
     </div>
-  );
-}
-
-function Overview({ token, onUnauthorized }: Pick<Session, 'token' | 'onUnauthorized'>) {
-  const [v, retry] = useState(0);
-  const info = useEventsResource<Record<string, number>>('/cinema/overview', token, v, onUnauthorized);
-  if (!info) return <p>Loading operations…</p>;
-  if (!info.data) return <Failure error={info.error} retry={() => retry(v + 1)} />;
-  return (
-    <>
-      <p className="note">
-        Across all cities · Availability includes all upcoming events and screenings
-      </p>
-      <dl className="metrics">
-        {Object.entries(info.data).map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value.toLocaleString('en-IN')}</dd>
-          </div>
-        ))}
-      </dl>
-    </>
   );
 }

@@ -88,6 +88,17 @@ a {
     transform var(--ease);
   font-weight: 650;
 }
+.logoutAction {
+  min-height: 44px;
+  padding: 8px 4px;
+  color: var(--coral);
+  font-weight: 750;
+}
+.logoutAction:hover {
+  color: #ff9a87;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 button,
 .icon {
   min-height: 44px;
@@ -1412,3 +1423,43 @@ body:has(dialog[open]) {
   flex-wrap: nowrap;
   gap: clamp(3px, 1.5vw, 9px);
 }
+
+.digital-ticket {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #202322;
+  overflow: hidden;
+}
+.ticket-brand,.ticket-body,.ticket-tear { padding: 18px; }
+.ticket-brand,.ticket-tear { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ticket-brand strong { color: var(--lime); text-transform: capitalize; }
+.digital-ticket[data-status="cancelled"] .ticket-brand strong { color: var(--danger); }
+.ticket-body { display: grid; grid-template-columns: minmax(56px, 22%) 1fr; gap: 16px; align-items: start; }
+.ticket-body p { margin-block: 7px; }
+.ticket-tear { border-top: 2px dashed var(--field); }
+.ticket-tear img { background: white; flex: none; }
+.ticket-tools { margin-top: 18px; }
+@media print {
+  body:has(dialog[open] .digital-ticket) { background: white; color: black; }
+  body:has(dialog[open] .digital-ticket)
+    *:not(:has(dialog[open] .digital-ticket)):not(dialog[open]:has(.digital-ticket)):not(.digital-ticket):not(.digital-ticket *) {
+    display: none !important;
+  }
+  body:has(dialog[open] .digital-ticket) :has(.digital-ticket) { overflow: visible; }
+  dialog[open]:has(.digital-ticket) { display: block; position: absolute; inset: 0; margin: 0; max-height: none; width: 100%; max-width: none; box-shadow: none; }
+  .digital-ticket, .digital-ticket * { visibility: visible !important; color: black !important; }
+  .digital-ticket { position: relative; width: 100%; background: white; break-inside: avoid; }
+  dialog:has(.digital-ticket)::backdrop { display: none; }
+}
+
+.analytics-filter { max-width: 15rem; }
+.analytics-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.analytics-panel { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: clamp(14px,2vw,24px); }
+.analytics-panel meter { width: 100%; accent-color: var(--lime); }
+.analytics-panel li { margin-block: 8px; }
+.analytics-table { overflow-x: auto; }
+.analytics-table table { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }
+.analytics-table :is(th,td) { padding: .65rem; border-bottom: 1px solid var(--line); }
+@media (max-width: 820px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+.workspace .metrics dd { font-size: clamp(1.35rem, 2vw, 2.15rem); font-variant-numeric: tabular-nums; }
