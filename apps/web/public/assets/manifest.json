@@ -1,0 +1,461 @@
+[
+  {
+    "name": "retro-performer-ticket",
+    "src": "/assets/retro-performer-ticket.webp",
+    "use": "Login hero, discovery banner",
+    "collection": "retro-original",
+    "width": 675,
+    "height": 554,
+    "bytes": 81048
+  },
+  {
+    "name": "retro-phone-verification",
+    "src": "/assets/retro-phone-verification.webp",
+    "use": "OTP and sign-in",
+    "collection": "retro-original",
+    "width": 582,
+    "height": 555,
+    "bytes": 84102
+  },
+  {
+    "name": "retro-clapperboard",
+    "src": "/assets/retro-clapperboard.webp",
+    "use": "Movies category",
+    "collection": "retro-original",
+    "width": 571,
+    "height": 561,
+    "bytes": 67496
+  },
+  {
+    "name": "retro-marquee-star",
+    "src": "/assets/retro-marquee-star.webp",
+    "use": "Featured events, highlights",
+    "collection": "retro-original",
+    "width": 659,
+    "height": 556,
+    "bytes": 104778
+  },
+  {
+    "name": "retro-film-reel",
+    "src": "/assets/retro-film-reel.webp",
+    "use": "Movie discovery",
+    "collection": "retro-original",
+    "width": 623,
+    "height": 733,
+    "bytes": 102138
+  },
+  {
+    "name": "retro-projector",
+    "src": "/assets/retro-projector.webp",
+    "use": "Cinema pages",
+    "collection": "retro-original",
+    "width": 766,
+    "height": 701,
+    "bytes": 101996
+  },
+  {
+    "name": "retro-search-spotlight",
+    "src": "/assets/retro-search-spotlight.webp",
+    "use": "Search empty state",
+    "collection": "retro-original",
+    "width": 617,
+    "height": 756,
+    "bytes": 83650
+  },
+  {
+    "name": "retro-city-map",
+    "src": "/assets/retro-city-map.webp",
+    "use": "City selection",
+    "collection": "retro-original",
+    "width": 768,
+    "height": 754,
+    "bytes": 114580
+  },
+  {
+    "name": "comedy-microphone",
+    "src": "/assets/comedy-microphone.webp",
+    "use": "Comedy category",
+    "collection": "retro-original",
+    "width": 684,
+    "height": 818,
+    "bytes": 122506
+  },
+  {
+    "name": "concert-speakers",
+    "src": "/assets/concert-speakers.webp",
+    "use": "Music category",
+    "collection": "retro-original",
+    "width": 822,
+    "height": 801,
+    "bytes": 116758
+  },
+  {
+    "name": "joyful-performer",
+    "src": "/assets/joyful-performer.webp",
+    "use": "Entertainment discovery, welcome",
+    "collection": "retro-original",
+    "width": 691,
+    "height": 789,
+    "bytes": 105968
+  },
+  {
+    "name": "theatre-masks",
+    "src": "/assets/theatre-masks.webp",
+    "use": "Theatre category",
+    "collection": "retro-original",
+    "width": 755,
+    "height": 822,
+    "bytes": 107742
+  },
+  {
+    "name": "sports-stadium",
+    "src": "/assets/sports-stadium.webp",
+    "use": "Sports category",
+    "collection": "retro-original",
+    "width": 753,
+    "height": 822,
+    "bytes": 147896
+  },
+  {
+    "name": "sports-trophy",
+    "src": "/assets/sports-trophy.webp",
+    "use": "Success, sports highlights",
+    "collection": "retro-original",
+    "width": 708,
+    "height": 822,
+    "bytes": 128768
+  },
+  {
+    "name": "retro-auditorium",
+    "src": "/assets/retro-auditorium.webp",
+    "use": "Screenings and cinemas",
+    "collection": "retro-original",
+    "width": 720,
+    "height": 822,
+    "bytes": 96550
+  },
+  {
+    "name": "retro-seat-selection",
+    "src": "/assets/retro-seat-selection.webp",
+    "use": "Seat selection guidance",
+    "collection": "retro-original",
+    "width": 737,
+    "height": 821,
+    "bytes": 108488
+  },
+  {
+    "name": "retro-digital-ticket",
+    "src": "/assets/retro-digital-ticket.webp",
+    "use": "My bookings, ticket illustration only",
+    "collection": "retro-original",
+    "width": 590,
+    "height": 822,
+    "bytes": 99960
+  },
+  {
+    "name": "festival-wristband",
+    "src": "/assets/festival-wristband.webp",
+    "use": "Live events, booking success",
+    "collection": "retro-original",
+    "width": 724,
+    "height": 737,
+    "bytes": 97684
+  },
+  {
+    "name": "retro-admin-analytics",
+    "src": "/assets/retro-admin-analytics.webp",
+    "use": "Admin overview",
+    "collection": "retro-original",
+    "width": 731,
+    "height": 746,
+    "bytes": 108772
+  },
+  {
+    "name": "inventory-controls",
+    "src": "/assets/inventory-controls.webp",
+    "use": "Admin inventory",
+    "collection": "retro-original",
+    "width": 733,
+    "height": 694,
+    "bytes": 101906
+  },
+  {
+    "name": "event-calendar",
+    "src": "/assets/event-calendar.webp",
+    "use": "Upcoming events, date selection",
+    "collection": "retro-original",
+    "width": 698,
+    "height": 641,
+    "bytes": 103132
+  },
+  {
+    "name": "celebration-orbit",
+    "src": "/assets/celebration-orbit.webp",
+    "use": "Booking success, decorative accent",
+    "collection": "retro-original",
+    "width": 686,
+    "height": 609,
+    "bytes": 109978
+  },
+  {
+    "name": "notification-bell",
+    "src": "/assets/notification-bell.webp",
+    "use": "Notifications, help, empty state",
+    "collection": "retro-original",
+    "width": 609,
+    "height": 537,
+    "bytes": 59242
+  },
+  {
+    "name": "cinematic-ticket",
+    "src": "/assets/cinematic-ticket.webp",
+    "use": "Login, booking hero",
+    "collection": "retro-single",
+    "width": 822,
+    "height": 578,
+    "bytes": 95864
+  },
+  {
+    "name": "secure-otp-phone",
+    "src": "/assets/secure-otp-phone.webp",
+    "use": "OTP verification",
+    "collection": "retro-single",
+    "width": 638,
+    "height": 822,
+    "bytes": 100044
+  },
+  {
+    "name": "movie-clapperboard",
+    "src": "/assets/movie-clapperboard.webp",
+    "use": "Movies navigation",
+    "collection": "retro-single",
+    "width": 761,
+    "height": 822,
+    "bytes": 68652
+  },
+  {
+    "name": "marquee-starburst",
+    "src": "/assets/marquee-starburst.webp",
+    "use": "Featured highlights",
+    "collection": "retro-single",
+    "width": 820,
+    "height": 822,
+    "bytes": 132190
+  },
+  {
+    "name": "cinematic-film-reel",
+    "src": "/assets/cinematic-film-reel.webp",
+    "use": "Movie pages",
+    "collection": "retro-single",
+    "width": 793,
+    "height": 822,
+    "bytes": 158102
+  },
+  {
+    "name": "cinema-projector",
+    "src": "/assets/cinema-projector.webp",
+    "use": "Cinema pages",
+    "collection": "retro-single",
+    "width": 822,
+    "height": 754,
+    "bytes": 113808
+  },
+  {
+    "name": "search-magnifier",
+    "src": "/assets/search-magnifier.webp",
+    "use": "Search, no results",
+    "collection": "retro-single",
+    "width": 773,
+    "height": 822,
+    "bytes": 85542
+  },
+  {
+    "name": "theater-discovery-map",
+    "src": "/assets/theater-discovery-map.webp",
+    "use": "City picker",
+    "collection": "retro-single",
+    "width": 822,
+    "height": 793,
+    "bytes": 125084
+  },
+  {
+    "name": "premium-selected-seat",
+    "src": "/assets/premium-selected-seat.webp",
+    "use": "Seat selection",
+    "collection": "retro-single",
+    "width": 698,
+    "height": 822,
+    "bytes": 80650
+  },
+  {
+    "name": "admin-analytics",
+    "src": "/assets/admin-analytics.webp",
+    "use": "Admin overview",
+    "collection": "retro-single",
+    "width": 822,
+    "height": 737,
+    "bytes": 80704
+  },
+  {
+    "name": "clapperboard-blue-film",
+    "src": "/assets/clapperboard-blue-film.webp",
+    "use": "Movie banner accent",
+    "collection": "neon",
+    "width": 796,
+    "height": 822,
+    "bytes": 97912
+  },
+  {
+    "name": "happy-popcorn",
+    "src": "/assets/happy-popcorn.webp",
+    "use": "Movie discovery, playful empty state",
+    "collection": "neon",
+    "width": 800,
+    "height": 822,
+    "bytes": 99918
+  },
+  {
+    "name": "ticket-qr-lime",
+    "src": "/assets/ticket-qr-lime.webp",
+    "use": "Decorative ticket, not a real QR code",
+    "collection": "neon",
+    "width": 822,
+    "height": 570,
+    "bytes": 62334
+  },
+  {
+    "name": "film-reel-orange",
+    "src": "/assets/film-reel-orange.webp",
+    "use": "Movie discovery",
+    "collection": "neon",
+    "width": 822,
+    "height": 652,
+    "bytes": 92578
+  },
+  {
+    "name": "ticket-lime-pink",
+    "src": "/assets/ticket-lime-pink.webp",
+    "use": "Booking decoration",
+    "collection": "neon",
+    "width": 822,
+    "height": 598,
+    "bytes": 68366
+  },
+  {
+    "name": "ticket-ivory-orbit",
+    "src": "/assets/ticket-ivory-orbit.webp",
+    "use": "Booking confirmation, empty state",
+    "collection": "neon",
+    "width": 822,
+    "height": 611,
+    "bytes": 79620
+  },
+  {
+    "name": "cinema-auditorium",
+    "src": "/assets/cinema-auditorium.webp",
+    "use": "Cinema landing, auditorium illustration",
+    "collection": "neon",
+    "width": 822,
+    "height": 619,
+    "bytes": 82720
+  },
+  {
+    "name": "cinema-location-pin",
+    "src": "/assets/cinema-location-pin.webp",
+    "use": "Location selector",
+    "collection": "neon",
+    "width": 606,
+    "height": 822,
+    "bytes": 74146
+  },
+  {
+    "name": "clapperboard-coral",
+    "src": "/assets/clapperboard-coral.webp",
+    "use": "Movie category",
+    "collection": "neon",
+    "width": 822,
+    "height": 779,
+    "bytes": 87540
+  },
+  {
+    "name": "clapperboard-peach",
+    "src": "/assets/clapperboard-peach.webp",
+    "use": "Movie page artwork",
+    "collection": "neon",
+    "width": 822,
+    "height": 674,
+    "bytes": 86044
+  },
+  {
+    "name": "film-reel-lavender",
+    "src": "/assets/film-reel-lavender.webp",
+    "use": "Movie discovery",
+    "collection": "neon",
+    "width": 822,
+    "height": 539,
+    "bytes": 80838
+  },
+  {
+    "name": "film-reel-purple",
+    "src": "/assets/film-reel-purple.webp",
+    "use": "Movie discovery",
+    "collection": "neon",
+    "width": 822,
+    "height": 637,
+    "bytes": 89652
+  },
+  {
+    "name": "phone-calendar",
+    "src": "/assets/phone-calendar.webp",
+    "use": "Upcoming bookings",
+    "collection": "neon",
+    "width": 755,
+    "height": 822,
+    "bytes": 109902
+  },
+  {
+    "name": "popcorn-lime",
+    "src": "/assets/popcorn-lime.webp",
+    "use": "Movies and cinema",
+    "collection": "neon",
+    "width": 650,
+    "height": 822,
+    "bytes": 87606
+  },
+  {
+    "name": "popcorn-ticket",
+    "src": "/assets/popcorn-ticket.webp",
+    "use": "Movies, booking decoration",
+    "collection": "neon",
+    "width": 745,
+    "height": 822,
+    "bytes": 96808
+  },
+  {
+    "name": "seat-dark",
+    "src": "/assets/seat-dark.webp",
+    "use": "Seat selection",
+    "collection": "neon",
+    "width": 673,
+    "height": 822,
+    "bytes": 107200
+  },
+  {
+    "name": "seat-lime",
+    "src": "/assets/seat-lime.webp",
+    "use": "Seat selection",
+    "collection": "neon",
+    "width": 704,
+    "height": 822,
+    "bytes": 83154
+  },
+  {
+    "name": "ticket-dark",
+    "src": "/assets/ticket-dark.webp",
+    "use": "Booking hero",
+    "collection": "neon",
+    "width": 822,
+    "height": 586,
+    "bytes": 66068
+  }
+]
