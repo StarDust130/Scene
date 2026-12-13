@@ -130,7 +130,7 @@ def current_user(
     except (jwt.InvalidTokenError, ValueError):
         raise unauthorized() from None
     user = session.get(User, user_id)
-    if user is None:
+    if user is None or (user.is_demo and not request.app.state.settings.demo_auth_enabled):
         raise unauthorized()
     return user
 
@@ -144,7 +144,11 @@ def require_admin(user: AuthenticatedUser) -> User:
     return user
 
 
-@router.get("/me")
-def me(user: AuthenticatedUser, response: Response) -> PublicUser:
+class CurrentProfile(PublicUser):
+    is_demo: bool = False
+
+
+@router.get("/me", response_model_exclude_defaults=True)
+def me(user: AuthenticatedUser, response: Response) -> CurrentProfile:
     response.headers["Cache-Control"] = "no-store"
-    return PublicUser.model_validate(user)
+    return CurrentProfile.model_validate(user)

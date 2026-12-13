@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.auth import router as auth_router
+from .api.demo_auth import router as demo_router
 from .api.health import router as health_router
 from .api.phone_auth import router as phone_router
 from .auth_limits import AuthenticationLimits
@@ -59,5 +60,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
+    application.include_router(demo_router)
     application.include_router(phone_router)
     return application

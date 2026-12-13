@@ -29,8 +29,18 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
     jwt_secret: SecretStr | None = None
+    demo_auth_enabled: bool = False
     message_central_customer_id: str = Field(default="", repr=False)
     message_central_auth_token: SecretStr | None = None
+
+    @field_validator("demo_auth_enabled", mode="before")
+    @classmethod
+    def validate_demo_flag(cls, value: object) -> bool:
+        if value is True or value == "true":
+            return True
+        if value is False or value == "false":
+            return False
+        raise ValueError("DEMO_AUTH_ENABLED must be true or false")
 
     @field_validator("database_url", "test_database_url")
     @classmethod
