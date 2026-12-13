@@ -55,3 +55,29 @@ The ten upcoming Bengaluru demos observed were The Midnight Archive, Harbour Fre
 ## Evidence
 
 The initial provider tests failed on the absent integration, and catalogue tests returned 404 before implementation. The first UI journey lacked the Movies link. Before seat work the backend suite passed 132 tests, the standalone frontend suite passed nine tests, and standard and PostgreSQL browser suites passed 20 and seven journeys. During refinement the sample URL and comma-bearing poster tests both failed before their respective fixes. The operations endpoint first returned 404, and the screening counts test failed with a missing reserved field. Corrected results and the final visual review are in [5D verification](phase-5d-verification.md).
+
+## Editorial poster audit
+
+The twelve seasonal IMDb IDs use a checked-in editorial override manifest at
+`apps/api/src/scene_api/movie_artwork.json`. Each entry links to its artwork
+source. Images stay on the original CDNs. Rights remain with their owners.
+The existing OMDb credit still applies to provider metadata. Scene preserves
+the artwork inside 2:3 poster slots and leaves any date printed on the original
+artwork intact. The textual release date is the verified Indian date.
+
+Eetha uses the [District theatrical listing](https://www.district.in/movies/eetha-movie-tickets-in-ambur-MV224797).
+Vrushakarma and Gunmaaster G9 use their titled release artwork from their respective
+[Vrushakarma IMDb listing](https://www.imdb.com/title/tt37524290/) and
+[Gunmaaster G9 IMDb listing](https://www.imdb.com/title/tt37539573/).
+Hexed uses [Disney's theatrical poster](https://movies.disney.com/Hexed), and
+Idupu Kayitham uses the [District theatrical listing](https://www.district.in/movies/idupu-kayitham-movie-tickets-in-tirunelveli-MV239237).
+The seven remaining posters loaded and matched their films during the browser audit.
+
+YouTube oEmbed verified the existing IndiaMarvel, Maddock Films and Warner Bros.
+India trailer links, plus the newly listed [Vrushakarma trailer](https://www.youtube.com/watch?v=4ssUepEZM9U)
+from T-Series Telugu and [Gunmaaster G9 trailer](https://www.youtube.com/watch?v=uwL2o2GnCrg)
+from Soham Rockstar Entertainment.
+
+For an already seeded database, run `uv run python -m scene_api.cinema_import editorial`
+from `apps/api` to apply the overrides without regenerating any screenings. The
+normal season import and OMDb refresh also respect editorial overrides.

@@ -393,6 +393,11 @@ function Film({
         </section>
       )}
       <Times movie={m} city={city} data={data} shows={shows} point={point} />
+      {m.poster_source && (
+        <a className="note underline" href={m.poster_source} target="_blank" rel="noreferrer">
+          Theatrical artwork source
+        </a>
+      )}
       <Credits />
     </div>
   );

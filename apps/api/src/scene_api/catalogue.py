@@ -90,7 +90,7 @@ def fetch_movie(
         and not refresh
         and now - cached.synced_at < timedelta(days=settings.omdb_cache_days)
     ):
-        return cached.details
+        return localize(cached.details)
     key = settings.omdb_api_key
     if not key or not key.get_secret_value().strip():
         raise providers.ProviderError("OMDb is not configured")
@@ -333,7 +333,14 @@ def localize(details: dict[str, Any]):
         return details
     row.pop("trailer")
     result = {**row, **details, "india": row["india"], "language": row["language"]}
-    result.pop("released", None)
+    result["title"] = row["title"]
+    for field in ("released", "awards", "box_office", "votes", "rating", "tomatoes", "metascore"):
+        result.pop(field, None)
+    if row["id"] in {"tt21357150", "tt31378509", "tt28228084"}:
+        for field in ("runtime", "certificate"):
+            result.pop(field, None)
+    if row["id"] == "tt31378509":
+        result.pop("writer", None)
     if row["id"] == "tt21357150":
         result.pop("runtime", None)
         result["writer"] = "Stephen McFeely, Michael Waldron"
@@ -351,7 +358,25 @@ def localize(details: dict[str, Any]):
             director="Karthik Varma Dandu",
             actors="Naga Chaitanya Akkineni, Meenakshi Chaudhary, Sparsh Shrivastava",
         )
+    overrides = json.loads((ROOT / "movie_artwork.json").read_text())
+    for field, value in overrides.get(row["id"], {}).items():
+        if value is None:
+            result.pop(field, None)
+        else:
+            result[field] = value
     return result
+
+
+def refresh_editorial_details(session: Session):
+    """Apply verified metadata without writing screening or inventory records."""
+    serialize(session)
+    for row in releases():
+        movie = session.get(Movie, row["id"])
+        if movie:
+            movie.details = localize(movie.details)
+            if row["trailer"]:
+                movie.trailer = row["trailer"]
+    session.commit()
 
 
 def season(session: Session):

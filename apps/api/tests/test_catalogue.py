@@ -159,3 +159,46 @@ def test_local_weekend_series_is_renewable(cinema: BookingApi):
         assert len(rows) == 9
         assert sum(start.astimezone(IST).weekday() >= 5 for start, _ in rows) == 4
         assert len({poster for _, poster in rows if poster}) == 4
+
+
+def test_editorial_poster_survives_refresh_and_reaches_existing_screenings(
+    cinema: BookingApi, monkeypatch: pytest.MonkeyPatch
+):
+    from pydantic import SecretStr
+
+    from scene_api import providers
+
+    assert admin(cinema, "season").is_success
+    initial = next(m for m in catalogue(cinema)["movies"] if m["id"] == "tt38840418")
+    screen = catalogue(cinema)["screens"][0]
+    show = admin(
+        cinema,
+        "screenings",
+        movie_id=initial["id"],
+        screen_id=screen["id"],
+        starts_at=(datetime.now(UTC) + timedelta(days=2)).isoformat(),
+        price="175.00",
+    )
+    assert show.status_code == 200, show.text
+    event_id = show.json()["id"]
+    with cinema.engine.begin() as db:
+        db.execute(text("UPDATE events SET poster_url = NULL WHERE id = :id"), {"id": event_id})
+    monkeypatch.setattr(cinema.client.app.state.settings, "omdb_api_key", SecretStr("fixture"))
+    monkeypatch.setattr(
+        providers,
+        "lookup",
+        lambda *_: {
+            "id": initial["id"],
+            "title": "Eetha",
+            "poster": "https://example.com/press-photo.jpg",
+        },
+    )
+    refreshed = admin(cinema, "import", query=initial["id"], refresh=True)
+    assert refreshed.is_success
+    assert refreshed.json()["poster"] == initial["poster"]
+    path = "/api/events/" + event_id
+    headers = cinema.headers[0]
+    assert cinema.client.get(path, headers=headers).json()["poster_url"] == initial["poster"]
+    ticket = cinema.client.post(path + "/book", headers=headers, json={"tickets": 1})
+    assert ticket.status_code == 201, ticket.text
+    assert ticket.json()["poster_url"] == initial["poster"]

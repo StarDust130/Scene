@@ -94,3 +94,13 @@ def test_indian_release_overrides_global_date_and_unconfirmed_runtime():
     assert "runtime" not in details and "released" not in details
     assert details["writer"] == "Stephen McFeely, Michael Waldron"
     assert localize({"id": "tt37524290"})["runtime"] == 170
+
+
+def test_curated_poster_wins_over_omdb_refresh():
+    from scene_api.catalogue import localize
+
+    stored = localize({"id": "tt38840418", "poster": "https://example.com/portrait.jpg"})
+    refreshed = localize({"id": "tt38840418", "poster": "https://example.com/still.jpg"})
+    assert stored["poster"] == refreshed["poster"]
+    assert stored["poster_source"].startswith("https://")
+    assert "Mohammed Zeeshan Ayyub" in refreshed["actors"]

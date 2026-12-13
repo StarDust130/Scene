@@ -4,6 +4,7 @@ export type Movie = {
   title: string;
   source: string;
   poster?: string;
+  poster_source?: string;
   trailer?: string;
   genre?: string;
   language?: string;
