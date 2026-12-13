@@ -1,6 +1,54 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .api.health import router as health_router
+from .config import Settings, get_settings
+from .db.engine import create_db_engine
+from .db.session import create_session_factory
+from .errors import UnexpectedErrorMiddleware, register_exception_handlers
+from .logging import configure_logging, get_logger
+from .middleware import RequestContextMiddleware
+
+logger = get_logger(__name__)
 
 
-def create_app() -> FastAPI:
-    """Create the application. Business endpoints will be added test-first."""
-    return FastAPI(title="Scene API", version="0.1.0")
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create the application with validated settings and a managed DB engine."""
+    app_settings = settings or get_settings()
+    configure_logging(
+        app_settings.log_level,
+        json_logs=app_settings.app_env != "development",
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = create_db_engine(app_settings.effective_database_url)
+        app.state.engine = engine
+        app.state.session_factory = create_session_factory(engine)
+        logger.info("application_started", environment=app_settings.app_env)
+        try:
+            yield
+        finally:
+            engine.dispose()
+            logger.info("application_stopped", environment=app_settings.app_env)
+
+    application = FastAPI(title="Scene API", version="0.1.0", lifespan=lifespan)
+    application.state.settings = app_settings
+
+    application.add_middleware(UnexpectedErrorMiddleware)
+    if app_settings.cors_origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=app_settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            expose_headers=["X-Request-ID"],
+        )
+    application.add_middleware(RequestContextMiddleware)
+    register_exception_handlers(application)
+    application.include_router(health_router)
+    return application
