@@ -1,22 +1,17 @@
 from collections.abc import Callable, Iterator
-from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.engine import URL, make_url
+from postgres_schema import isolated_schema, migration_config
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
-from sqlalchemy.schema import CreateSchema, DropSchema
 
 from scene_api.config import Settings
 from scene_api.main import create_app
-
-API_ROOT = Path(__file__).resolve().parents[1]
-ALEMBIC_INI = API_ROOT / "alembic.ini"
 
 
 @pytest.fixture(scope="session")
@@ -33,29 +28,13 @@ def test_database_url(test_settings: Settings) -> str:
 @pytest.fixture(scope="session")
 def isolated_database_url(test_database_url: str) -> Iterator[URL]:
     """Give each test run its own schema without changing existing schemas."""
-    url = make_url(test_database_url)
-    schema = f"scene_pytest_{uuid4().hex}"
-    engine = create_engine(url)
-    try:
-        with engine.begin() as connection:
-            connected_database = connection.scalar(text("SELECT current_database()"))
-            if connected_database != url.database:
-                raise RuntimeError("Connected database differs from the configured test database")
-            connection.execute(CreateSchema(schema))
-        try:
-            yield url.update_query_dict({"options": f"-csearch_path={schema}"})
-        finally:
-            with engine.begin() as connection:
-                connection.execute(DropSchema(schema, cascade=True))
-    finally:
-        engine.dispose()
+    with isolated_schema(test_database_url) as url:
+        yield url
 
 
 @pytest.fixture(scope="session")
 def alembic_config(isolated_database_url: URL) -> Config:
-    config = Config(str(ALEMBIC_INI))
-    config.attributes["database_url"] = isolated_database_url
-    return config
+    return migration_config(isolated_database_url)
 
 
 @pytest.fixture(scope="session")
