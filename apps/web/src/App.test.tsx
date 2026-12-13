@@ -11,7 +11,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   sessionStorage.clear();
-  window.history.replaceState(null, "", "/");
+  window.history.replaceState(null, '', '/');
 });
 
 test('the frontend foundation renders', () => {
@@ -20,11 +20,14 @@ test('the frontend foundation renders', () => {
 });
 
 test('offers an accessible password login form', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
-    if (input.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
-    if (input.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
-    return unexpectedRequest(input);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string) => {
+      if (input.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
+      if (input.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+      return unexpectedRequest(input);
+    }),
+  );
   render(<App />);
   expect(await screen.findByRole('textbox', { name: 'Email' })).toBeRequired();
   expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
@@ -57,7 +60,9 @@ test('sends and verifies a code without leaving Scene', async () => {
     }
     if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: true });
     if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
-    if (url.endsWith('/api/auth/me')) return Response.json({ id: 'demo', name: 'Scene guest', role: 'customer', email: null });
+    if (url.endsWith('/api/auth/me'))
+      return Response.json({ id: 'demo', name: 'Scene guest', role: 'customer', email: null });
+      if(url.includes('/api/cinema?'))return Response.json({movies:[],shows:[],cinemas:[],screens:[]})
     if (url.includes('/api/events/search?')) return Response.json(emptyEventPage);
     return unexpectedRequest(url);
   });
@@ -73,41 +78,69 @@ test('sends and verifies a code without leaving Scene', async () => {
 });
 
 test('explains how to try the demo when demo mode is enabled', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: true });
-    if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
-    return unexpectedRequest(url);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: true });
+      if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+      return unexpectedRequest(url);
+    }),
+  );
   render(<App />);
   fireEvent.click(await screen.findByRole('button', { name: 'Try demo' }));
   expect(screen.getByText(/0000000000/)).toBeVisible();
   expect(screen.getByText(/OTP: 000000/)).toBeVisible();
 });
 
-test('registration explains password length and masks the password again on switching',async()=>{
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
- if(['/phone/status','/demo/status'].some(path=>url.endsWith(path)))return Response.json({enabled:false})
- return unexpectedRequest(url)
- }))
- render(<App/>)
- fireEvent.click(await screen.findByRole('button',{name:'Create an account'}))
- expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/12 characters/)
- fireEvent.click(screen.getByRole('button',{name:'Show password'}))
- expect(screen.getByLabelText('Password')).toHaveAttribute('type','text')
- fireEvent.click(screen.getByRole('button',{name:'Back to sign in'}))
- expect(screen.getByLabelText('Password')).toHaveAttribute('type','password')
-})
+test('registration explains password length and masks the password again on switching', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (['/phone/status', '/demo/status'].some((path) => url.endsWith(path)))
+        return Response.json({ enabled: false });
+      return unexpectedRequest(url);
+    }),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }));
+  expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/12 characters/);
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+  fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+});
 
-test('a malformed send response never opens verification',async()=>{
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
- if(url.endsWith('/phone/send'))return Response.json({challenge_id:'bad'})
- if(url.endsWith('/phone/status'))return Response.json({enabled:true})
- if(url.endsWith('/demo/status'))return Response.json({enabled:false})
- return unexpectedRequest(url)
- }))
- render(<App/>)
- fireEvent.change(await screen.findByLabelText('Phone number'),{target:{value:'9876543210'}})
- fireEvent.click(screen.getByText('Send SMS code'))
- expect(await screen.findByRole('alert')).toHaveTextContent(/could not send/i)
- expect(screen.queryByLabelText('Verification code')).toBeNull()
-})
+test('a malformed send response never opens verification', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/phone/send')) return Response.json({ challenge_id: 'bad' });
+      if (url.endsWith('/phone/status')) return Response.json({ enabled: true });
+      if (url.endsWith('/demo/status')) return Response.json({ enabled: false });
+      return unexpectedRequest(url);
+    }),
+  );
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText('Phone number'), { target: { value: '9876543210' } });
+  fireEvent.click(screen.getByText('Send SMS code'));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/could not send/i);
+  expect(screen.queryByLabelText('Verification code')).toBeNull();
+});
+
+test('never opens a protected route without an account identifier', async () => {
+  const claims = btoa(JSON.stringify({ exp: Date.now() / 1000 + 120 }));
+  sessionStorage.setItem('scene.session', 'test.' + claims + '.test');
+  history.replaceState(null, '', '/account');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/auth/me'))
+        return Response.json({ role: 'customer', name: 'Missing identity', email: null });
+      if (url.endsWith('/status')) return Response.json({ enabled: false });
+      return unexpectedRequest(url);
+    }),
+  );
+  render(<App />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not restore your session.');
+  expect(screen.queryByText('Your account')).toBeNull();
+});

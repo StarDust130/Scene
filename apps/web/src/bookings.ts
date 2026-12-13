@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { money } from './events';
 
 export type Booking = {
+  seat_labels?: string[];
+  seat_ids?: string[];
+  screen?: string | null;
+  poster_url?: string | null;
   id: string;
   event_id: string;
   tickets: number;
@@ -21,9 +25,10 @@ export type BookingPage = { items: Booking[]; total: number };
 export function bookingPrice(amount: string, quantity = 1) {
   const [rupees, fraction = ''] = amount.split('.');
   const paise = (BigInt(rupees) * 100n + BigInt(fraction.padEnd(2, '0'))) * BigInt(quantity);
-  return money.formatToParts(paise / 100n).map(part =>
-    part.type === 'fraction' ? (paise % 100n).toString().padStart(2, '0') : part.value,
-  ).join('');
+  return money
+    .formatToParts(paise / 100n)
+    .map((part) => (part.type === 'fraction' ? (paise % 100n).toString().padStart(2, '0') : part.value))
+    .join('');
 }
 
 export function useBookingClock() {
