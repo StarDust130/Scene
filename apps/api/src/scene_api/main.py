@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from .api.auth import router as auth_router
 from .api.bookings import router as bookings_router
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.jwt_key = (secret.get_secret_value() if secret else "") or token_urlsafe(48)
 
     application.add_middleware(UnexpectedErrorMiddleware)
+    application.add_middleware(GZipMiddleware, minimum_size=1000)
     if app_settings.cors_origins:
         application.add_middleware(
             CORSMiddleware,
