@@ -13,6 +13,7 @@ from ..db.cinema import Cinema, Movie, Screen, Screening
 from ..db.event import Event
 from ..inventory import database_now
 from ..providers import ProviderError
+from .analytics import analytics
 from .auth import AuthenticatedUser, Database, require_admin
 from .event_schemas import Money, StartTime, Title
 
@@ -298,4 +299,5 @@ def create(session: Database, payload: Showtime):
     return {"id": event.id}
 
 
+admin.add_api_route("/analytics", analytics, methods=["GET"])
 router.include_router(admin)

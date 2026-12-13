@@ -8,7 +8,7 @@ from pydantic import HttpUrl
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from ..db.cinema import Screening
+from ..db.cinema import Movie, Screening
 from ..db.event import Event
 from ..inventory import database_now, has_confirmed_bookings, lock_event
 from ..seats import auditorium
@@ -128,6 +128,8 @@ def event_details(event_id: UUID, session: Database, user: AuthenticatedUser) ->
     view = EventView.model_validate(event)
     view.seating = auditorium(session, event_id)
     if view.seating:
+        movie = session.get_one(Movie, view.seating.movie_id)
+        view.poster_url = movie.details.get("poster")
         view.available_seats = sum(not seat.booked for seat in view.seating.seats)
     return view
 

@@ -37,6 +37,7 @@ class BookingEvent(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
+    category: str
     venue: str
     city: str
     starts_at: Timestamp
