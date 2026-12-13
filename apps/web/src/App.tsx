@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ApiError, authRequest, type User } from './auth';
 
 const sessionKey = 'scene.session';
 
-export default function App() {
+function AuthPage() {
   const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey));
   const [user, setUser] = useState<User | null>(null);
   const [register, setRegister] = useState(false);
@@ -74,7 +75,14 @@ export default function App() {
       <section className="mx-auto flex w-full max-w-lg flex-col justify-center px-8 py-12">
         {user ? <>
           <h2 className="text-3xl font-semibold">Welcome, {user.name}</h2>
-          <p className="my-5">{user.email}</p>
+          <nav className="my-5 flex gap-5 underline">
+            <Link to="/">Account</Link>
+            {user.role === 'admin' && <Link to="/admin">Admin</Link>}
+          </nav>
+          <Routes>
+            <Route path="/admin" element={<p>{user.role === 'admin' ? 'Administrator account' : 'Administrator access is required.'}</p>} />
+            <Route path="*" element={<p>{user.email}</p>} />
+          </Routes>
           <button className="mt-8 self-start underline" onClick={() => {
             sessionStorage.removeItem(sessionKey);
             setToken(null);
@@ -98,4 +106,8 @@ export default function App() {
       </section>
     </main>
   );
+}
+
+export default function App() {
+  return <BrowserRouter><AuthPage /></BrowserRouter>;
 }
