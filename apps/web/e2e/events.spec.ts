@@ -88,3 +88,31 @@ test('administrator can create, edit, add seats and archive', async ({ page }) =
   await page.getByRole('button', { name: 'Confirm archive' }).click();
   await expect(page.getByText('Event archived.')).toBeVisible();
 });
+
+test('choose a catalogue city, persist it and navigate to movies and account',async({page})=>{
+ const unexpected:string[]=[]
+ await page.route('**/api/**',route=>{
+ const {pathname,searchParams}=new URL(route.request().url())
+ if(pathname==='/api/auth/me')return route.fulfill({json:{id:'guest',name:'Guest',role:'customer',email:'guest@example.com'}})
+ if(pathname.endsWith('/status'))return route.fulfill({json:{enabled:false}})
+ if(pathname==='/api/events/search'){
+ const items=searchParams.get('category')==='movie'?[]:[{...event,poster_url:null,banner_url:null}]
+ return route.fulfill({json:{items,total:items.length,limit:Number(searchParams.get('limit')),offset:0}})
+ }
+ unexpected.push(pathname)
+ return route.abort()
+ })
+ await page.goto('/')
+ await page.getByRole('button',{name:'Choose city'}).click({timeout:2500})
+ await page.getByLabel('Find a city').fill('mum')
+ await page.getByRole('button',{name:'Mumbai'}).click()
+ await page.reload()
+ await expect(page.getByRole('button',{name:'Choose city'})).toContainText('Mumbai')
+ const request=page.waitForRequest(req=>req.url().includes('category=movie'))
+ await page.getByRole('link',{name:'Movies',exact:true}).first().click()
+ expect(new URL((await request).url()).searchParams.get('city')).toBe('Mumbai')
+ await expect(page.getByText('No events match your filters.')).toBeVisible()
+ await page.getByRole('link',{name:'Account'}).click()
+ await expect(page.getByRole('main').getByText('guest@example.com')).toBeVisible()
+ expect(unexpected).toEqual([])
+})
