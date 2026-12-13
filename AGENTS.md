@@ -10,7 +10,7 @@ This is a fresh Incubyte Event Ticket Booking System assessment. The original PD
   3. REFACTOR — Improve the implementation where needed, rerun the tests, verify they pass, and commit the refactor. Example commit: `refactor(auth): simplify registration service`.
 - Repeat the cycle for the next behaviour, such as `test(auth): define invalid credentials behaviour` followed by `feat(auth): implement credential validation`.
 - Never fabricate Git history or test results. Never weaken tests to make them pass.
-- Include accurate `Co-authored-by` trailers for every AI tool that contributed to a commit. Every Codex-assisted commit must contain exactly `Co-authored-by: Codex <noreply@openai.com>` as its Codex trailer. The generic `AI@users.noreply.github.com` address is prohibited for Codex. Do not commit without user authorization.
+- Include accurate `Co-authored-by` trailers for every AI tool that contributed to a commit. Every Codex-assisted commit must contain exactly `Co-authored-by: Codex <noreply@openai.com>` as its Codex trailer. For OpenCode with DeepSeek, use `Co-authored-by: OpenCode with DeepSeek <deepseek@ai.invalid>`. Never use the generic `AI@users.noreply.github.com` address in a co-author trailer. Do not commit without user authorization.
 - Preserve all original assessment-related AI sessions in `prompts/` or complete public share links. Redact only permitted credentials, personal information and local paths. No summaries or rewritten transcripts. Never copy unrelated sessions or secret files.
 - Update `ROADMAP.md` after verifying completed functionality.
 - The scaffold smoke checks are infrastructure checks; do not represent them as evidence of test-first business features.
