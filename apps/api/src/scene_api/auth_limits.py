@@ -1,38 +1,72 @@
-from threading import Lock
-from time import monotonic
+from hashlib import sha256
 
 from fastapi import HTTPException, Request
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from .config import get_settings
+from .db.auth_limit import AuthLimit
+from .db.engine import create_db_engine
+from .inventory import database_now
 
 
-class AuthenticationLimits:
-    """Bound expensive password operations per process and client."""
+def current_second(session: Session) -> int:
+    return int(database_now(session).timestamp())
 
-    def __init__(self) -> None:
-        self.window = -1
-        self.counts: dict[tuple[str, str], int] = {}
-        self.total = 0
-        self.lock = Lock()
 
-    def check(self, request: Request) -> None:
-        host = request.client.host if request.client else "unknown"
-        key = (request.url.path, host)
-        with self.lock:
-            now = int(monotonic())
-            window = now // 60
-            if window != self.window:
-                self.window = window
-                self.counts.clear()
-                self.total = 0
-            count = self.counts.get(key, 0)
-            if self.total >= 120 or count >= 10:
+def enforce(request: Request, buckets: list[tuple[str, int]]) -> None:
+    with request.app.state.session_factory() as session:
+        second = current_second(session)
+        window = second // 60
+        for bucket, limit in buckets:
+            key = sha256(bucket.encode()).hexdigest()
+            query = insert(AuthLimit).values(window=window, bucket=key, attempts=1)
+            count = session.scalar(
+                query.on_conflict_do_update(
+                    index_elements=[AuthLimit.window, AuthLimit.bucket],
+                    set_={"attempts": AuthLimit.attempts + 1},
+                    where=AuthLimit.attempts < limit,
+                ).returning(AuthLimit.attempts)
+            )
+            if count is None:
+                session.commit()
                 raise HTTPException(
                     429,
                     "Too many attempts. Try again shortly.",
-                    headers={"Retry-After": str(60 - now % 60)},
+                    headers={"Retry-After": str(60 - second % 60)},
                 )
-            self.counts[key] = count + 1
-            self.total += 1
+        session.commit()
 
 
 def limit_authentication(request: Request) -> None:
-    request.app.state.authentication_limits.check(request)
+    host = request.client.host if request.client else "unknown"
+    route = request.scope["route"].path
+    enforce(request, [(f"route:{route}:{host}", 10), ("global", 120)])
+
+
+def limit_password_account(request: Request, email: str) -> None:
+    enforce(request, [(f"login-account:{email.lower()}", 10)])
+
+
+def cleanup(session: Session) -> int:
+    old = current_second(session) // 60 - 1
+    # Keep the previous minute as well so in-flight requests can finish.
+    removed = session.scalars(
+        delete(AuthLimit).where(AuthLimit.window < old).returning(AuthLimit.window)
+    ).all()
+    session.commit()
+    return len(removed)
+
+
+def main() -> None:
+    engine = create_db_engine(get_settings().effective_database_url)
+    try:
+        with Session(engine) as session:
+            print(f"Removed {cleanup(session)} expired authentication counters.")
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    main()

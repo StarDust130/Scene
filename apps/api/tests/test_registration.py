@@ -13,6 +13,8 @@ from scene_api.config import Settings
 from scene_api.db.session import get_db_session
 from scene_api.main import create_app
 
+pytestmark = pytest.mark.usefixtures("clean_auth_limits")
+
 
 def test_register_persists_a_customer_in_postgresql(
     app_factory: Callable[[], FastAPI], db_session: Session
@@ -69,7 +71,7 @@ def test_password_login_recovers_the_registered_identity(
 def test_password_login_limits_repeated_attempts(
     app_factory: Callable[[], FastAPI], db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("scene_api.auth_limits.monotonic", lambda: 120)
+    monkeypatch.setattr("scene_api.auth_limits.current_second", lambda _: 120)
     application = app_factory()
 
     def isolated_session() -> Iterator[Session]:

@@ -6,7 +6,7 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from postgres_schema import isolated_schema, migration_config
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
 
@@ -70,9 +70,15 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def app_factory(test_settings: Settings) -> Callable[[], FastAPI]:
+def app_factory(test_settings: Settings, db_engine: Engine) -> Callable[[], FastAPI]:
     def factory() -> FastAPI:
-        return create_app(test_settings)
+        return create_app(
+            test_settings.model_copy(
+                update={
+                    "test_database_url": db_engine.url.render_as_string(hide_password=False),
+                }
+            )
+        )
 
     return factory
 
@@ -81,3 +87,9 @@ def app_factory(test_settings: Settings) -> Callable[[], FastAPI]:
 def client(app_factory: Callable[[], FastAPI]) -> Iterator[TestClient]:
     with TestClient(app_factory(), raise_server_exceptions=False) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def clean_auth_limits(db_engine: Engine) -> None:
+    with db_engine.begin() as connection:
+        connection.execute(text("DELETE FROM auth_limits"))

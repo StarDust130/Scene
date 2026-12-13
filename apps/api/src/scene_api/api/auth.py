@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..auth_limits import limit_authentication
+from ..auth_limits import limit_authentication, limit_password_account
 from ..db.session import get_db_session
 from ..db.user import User
 
@@ -83,6 +83,7 @@ def unauthorized() -> HTTPException:
 def login(
     payload: Credentials, request: Request, response: Response, session: Database
 ) -> AccessToken:
+    limit_password_account(request, payload.email)
     user = session.scalar(select(User).where(User.email == payload.email.lower()))
     if (
         not passwords.verify(payload.password, (user.password_hash if user else None) or dummy_hash)

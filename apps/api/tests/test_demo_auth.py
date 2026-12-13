@@ -4,7 +4,7 @@ from typing import Annotated, Any
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from scene_api import message_central
@@ -14,15 +14,22 @@ from scene_api.db.session import get_db_session
 from scene_api.db.user import User
 from scene_api.main import create_app
 
+pytestmark = pytest.mark.usefixtures("clean_auth_limits")
+
 DEMO = "/api/auth/demo"
 CREDENTIALS = {"phone": "0000000000", "code": "000000"}
 
 
 @pytest.fixture
 def demo_client(
-    db_session: Session, test_settings: Settings, monkeypatch: pytest.MonkeyPatch
+    db_session: Session, test_settings: Settings, db_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[TestClient]:
-    settings = test_settings.model_copy(update={"demo_auth_enabled": True})
+    settings = test_settings.model_copy(
+        update={
+            "demo_auth_enabled": True,
+            "test_database_url": db_engine.url.render_as_string(hide_password=False),
+        }
+    )
     application = create_app(settings)
 
     def session() -> Iterator[Session]:
@@ -84,13 +91,13 @@ def test_demo_cannot_access_admin_endpoint(demo_client: TestClient) -> None:
     assert demo_client.get("/admin-check", headers=demo_headers(demo_client)).status_code == 403
 
 
-def test_demo_is_disabled_by_default(
-    test_settings: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_demo_is_disabled_by_default(monkeypatch: pytest.MonkeyPatch, db_engine: Engine) -> None:
     monkeypatch.delenv("DEMO_AUTH_ENABLED", raising=False)
     sources: dict[str, Any] = {"_env_file": None}
     settings = Settings(
-        app_env="test", test_database_url=test_settings.effective_database_url, **sources
+        app_env="test",
+        test_database_url=db_engine.url.render_as_string(hide_password=False),
+        **sources,
     )
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/auth/demo/status").json() == {"enabled": False}

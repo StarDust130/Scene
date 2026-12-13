@@ -13,6 +13,8 @@ from scene_api.db.phone import SmsChallenge
 from scene_api.db.user import User
 from scene_api.main import create_app
 
+pytestmark = pytest.mark.usefixtures("clean_auth_limits")
+
 PHONE = "+919876543210"
 PROFILE = "/api/auth/me"
 

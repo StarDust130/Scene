@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
 from scene_api.config import get_settings
+from scene_api.db.auth_limit import AuthLimit
 from scene_api.db.base import Base
 from scene_api.db.booking import Booking
 from scene_api.db.event import Event
@@ -17,7 +18,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-assert all(model.metadata is target_metadata for model in (User, SmsChallenge, Event, Booking))
+assert all(
+    model.metadata is target_metadata for model in (User, SmsChallenge, Event, Booking, AuthLimit)
+)
 
 
 def get_database_url() -> str | URL:
