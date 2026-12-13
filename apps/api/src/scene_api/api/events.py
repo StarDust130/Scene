@@ -118,3 +118,19 @@ def create_event(payload: EventCreate, session: Database) -> EventView:
     session.add(event)
     persist(session)
     return EventView.model_validate(event)
+
+
+@router.put("/{event_id}", dependencies=[Admin])
+def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> EventView:
+    event = find_event(session, event_id, lock=True)
+    for field, value in values(payload).items():
+        setattr(event, field, value)
+    persist(session)
+    return EventView.model_validate(event)
+
+
+@router.delete("/{event_id}", status_code=204, dependencies=[Admin])
+def archive_event(event_id: UUID, session: Database) -> None:
+    event = find_event(session, event_id, lock=True)
+    event.archived_at = datetime.now(UTC)
+    persist(session)
