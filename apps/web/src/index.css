@@ -1089,9 +1089,27 @@ body:has(dialog[open]) {
 .cast {
   display: flex;
   overflow: auto;
-  scrollbar-width: thin;
   padding: 7px 1px 14px;
   scroll-snap-type: x proximity;
+}
+.filmGrid.rail {
+  scrollbar-width: auto;
+  scrollbar-color: var(--field) var(--panel);
+}
+.filmGrid.rail::-webkit-scrollbar {
+  height: 10px;
+}
+.filmGrid.rail::-webkit-scrollbar-track {
+  background: var(--panel);
+  border-radius: 999px;
+}
+.filmGrid.rail::-webkit-scrollbar-thumb {
+  background: var(--field);
+  border: 2px solid var(--panel);
+  border-radius: 999px;
+}
+.filmGrid.rail::-webkit-scrollbar-thumb:hover {
+  background: var(--lime);
 }
 .filmGrid.rail > a {
   flex: 0 0 calc((100% - 88px) / 5);

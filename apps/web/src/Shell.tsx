@@ -30,14 +30,9 @@ const AdminEvents = lazy(() => import('./AdminEvents'));
 type Session = { user: User; token: string; onUnauthorized: () => void; logout: () => void };
 
 function Cities({
-  token: _token,
-  onUnauthorized: _onUnauthorized,
   select,
   close,
-}: { select: (city: string, point?: Point) => void; close: () => void } & Pick<
-  Session,
-  'token' | 'onUnauthorized'
->) {
+}: { select: (city: string, point?: Point) => void; close: () => void }) {
   return (
     <Dialog title="Choose your city" close={close}>
   <div className="flex flex-col items-center px-5 py-6 text-center">
@@ -264,8 +259,6 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
       </main>
       {open && (
         <Cities
-          token={token}
-          onUnauthorized={onUnauthorized}
           close={() => toggle(false)}
           select={(value, coords) => {
             setPoint(coords);
