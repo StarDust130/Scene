@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { AdminEvents } from './AdminEvents';
+import { EventCatalogue, EventDetails } from './EventCatalogue';
 import { ApiError, authRequest, type User } from './auth';
 
 const sessionKey = 'scene.session';
@@ -167,6 +169,34 @@ function AuthPage() {
     }
   }
 
+  if (user && token) return (
+    <main className="min-h-dvh bg-[#171713] text-[#f7f6ef]">
+      <header className="border-b border-white/15">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 px-5 py-5">
+          <h1 className="mr-auto text-4xl font-black tracking-tighter text-[#d8fa68]">scene.</h1>
+          <Link to="/" className="underline">Discover</Link>
+          <Link to="/account" className="underline">Account</Link>
+          {user.role === 'admin' && <Link to="/admin" className="underline">Admin</Link>}
+          <button className="underline" onClick={() => {
+            sessionStorage.removeItem(sessionKey);
+            setToken(null);
+            setUser(null);
+          }}>Sign out</button>
+        </div>
+      </header>
+      <section className="mx-auto max-w-6xl px-5 py-8">
+        <p className="mb-2 text-sm text-white/70">Welcome, {user.name}</p>
+        <p className="mb-5 text-sm text-white/70">{user.is_demo ? 'Demo account' : user.email ?? 'Verified phone account'}</p>
+        <Routes>
+          <Route path="/admin" element={user.role === 'admin' ? <AdminEvents token={token} /> : <p>Administrator access is required.</p>} />
+          <Route path="/events/:id" element={<EventDetails token={token} />} />
+          <Route path="/account" element={<h2 className="text-3xl font-bold">Your account</h2>} />
+          <Route path="*" element={<EventCatalogue token={token} />} />
+        </Routes>
+      </section>
+    </main>
+  );
+
   return (
     <main className="min-h-dvh bg-[#171713] text-[#f7f6ef] md:grid md:grid-cols-[1fr_1fr]">
       <header className="flex flex-col justify-between bg-[#d8fa68] p-8 text-[#171713] md:p-16">
@@ -176,22 +206,7 @@ function AuthPage() {
         </p>
       </header>
       <section className="mx-auto flex w-full max-w-lg flex-col justify-center px-8 py-12">
-        {user ? <>
-          <h2 className="text-3xl font-semibold">Welcome, {user.name}</h2>
-          <nav className="my-5 flex gap-5 underline">
-            <Link to="/">Account</Link>
-            {user.role === 'admin' && <Link to="/admin">Admin</Link>}
-          </nav>
-          <Routes>
-            <Route path="/admin" element={<p>{user.role === 'admin' ? 'Administrator account' : 'Administrator access is required.'}</p>} />
-            <Route path="*" element={<p>{user.is_demo ? 'Demo account' : user.email ?? 'Verified phone account'}</p>} />
-          </Routes>
-          <button className="mt-8 self-start underline" onClick={() => {
-            sessionStorage.removeItem(sessionKey);
-            setToken(null);
-            setUser(null);
-          }}>Sign out</button>
-        </> : token ? <p role="status">Restoring your session…</p> : showDemo ? <>
+        {token ? <p role="status">Restoring your session…</p> : showDemo ? <>
           <h2 className="mb-2 text-3xl font-semibold">Try Scene</h2>
           <p className="mb-5 text-[#c7c5b8]">Explore with a fresh demo account. No personal details or SMS required.</p>
           <p className="mb-5 text-sm">Demo phone: 0000000000<br />OTP: 000000</p>
