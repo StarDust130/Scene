@@ -340,7 +340,7 @@ Phase 1 was implemented in the working tree without separate RED/GREEN commits a
 
 **Original sessions**
 
-The complete OpenCode Phase 6 JSON export and four assessment-related Codex JSONL sessions are preserved in [prompts/](prompts/README.md). ChatGPT and any earlier DeepSeek/ChatGPT conversations were not present in the configured local Codex storage; they still need a manual native export or full public share link if the assessment requires every original transcript. No unrelated private sessions or secrets are included.
+The complete OpenCode Phase 6 JSON export and the two assessment Codex sessions named **scene-1** and **scene-2** are preserved in [prompts/](prompts/README.md). ChatGPT and any earlier DeepSeek/ChatGPT conversations were not present in the configured local Codex storage; they still need a manual native export or full public share link if the assessment requires every original transcript. No unrelated private sessions or secrets are included.
 
 ## Bengaluru reviewer walkthrough
 

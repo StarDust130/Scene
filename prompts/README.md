@@ -7,12 +7,10 @@ These are native session exports from the Scene assessment work. They are preser
 | Tool and model | Export | Date | Contribution |
 | --- | --- | --- | --- |
 | OpenCode with DeepSeek V4.1 Flash (variant: max) | [`opencode/phase-6-final-session.json`](opencode/phase-6-final-session.json) | 13 Dec 2026 | Phase 1 backend foundation and Phase 6 CI fix, verification matrix, API/security audit, README, test report and deployment preparation. Complete JSON export of session `ses_d916a9699ffeoNtT9V9A3KFJup`. |
-| Codex | [`codex/2026/12/11/rollout-2026-12-11T22-04-45-01a265f5-0348-7763-9fae-06050165a06d.jsonl`](codex/2026/12/11/rollout-2026-12-11T22-04-45-01a265f5-0348-7763-9fae-06050165a06d.jsonl) | 11 Dec 2026 | Initial Scene review/planning session. |
-| Codex | [`codex/2026/12/13/rollout-2026-12-13T14-59-34-01a26ebc-76da-7b30-8b38-ef45833e5be1.jsonl`](codex/2026/12/13/rollout-2026-12-13T14-59-34-01a26ebc-76da-7b30-8b38-ef45833e5be1.jsonl) | 13 Dec 2026 | Phase 1 review and regression work. |
-| Codex | [`codex/2026/12/13/rollout-2026-12-13T15-43-03-01a26ebc-76da-7b30-8b38-ef45833e5be1_01a26ee4-4457-7c51-9629-0006926a78d7.jsonl`](codex/2026/12/13/rollout-2026-12-13T15-43-03-01a26ebc-76da-7b30-8b38-ef45833e5be1_01a26ee4-4457-7c51-9629-0006926a78d7.jsonl) | 13 Dec 2026 | Continued Scene implementation and review. |
-| Codex | [`codex/2026/12/13/rollout-2026-12-13T18-31-58-01a26f7e-e9b5-7f30-ad61-d13e53467a45.jsonl`](codex/2026/12/13/rollout-2026-12-13T18-31-58-01a26f7e-e9b5-7f30-ad61-d13e53467a45.jsonl) | 13 Dec 2026 | Phase 5A/5B interface, browser checks, fixtures and documentation. |
+| Codex — session **scene-1** | [`codex/scene-1.jsonl`](codex/scene-1.jsonl) | 13 Dec 2026 | Phase 1 review, failing regression checks and subsequent Scene review/implementation. |
+| Codex — session **scene-2** | [`codex/scene-2.jsonl`](codex/scene-2.jsonl) | 13 Dec 2026 | Phase 5A/5B interface, browser checks, fixtures and documentation. |
 
-The Codex files were copied from the configured local store at `~/.codex/sessions` (no `CODEX_HOME` override). All four session files whose recorded working directory was this repository are included. The OpenCode export was produced with:
+The Codex files were copied from the configured local store at `~/.codex/sessions` (no `CODEX_HOME` override). Only the two sessions named `scene-1` and `scene-2` are included; the earlier unnamed scaffold session and the pre-resume fragment were intentionally excluded. The OpenCode export was produced with:
 
 ```bash
 opencode session export --sanitize "$OPENCODE_SESSION_ID" > prompts/opencode/phase-6-final-session.json
