@@ -121,7 +121,7 @@ test('administrator can create, edit, add seats and archive', async ({ page }) =
   await expect(page.getByText('Event archived.')).toBeVisible();
 });
 
-test('choose a catalogue city, persist it and navigate to movies and account', async ({ page }) => {
+test('choose Bengaluru, persist it and navigate to movies and account', async ({ page }) => {
   const unexpected: string[] = [];
   await page.route('**/api/**', (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
@@ -146,13 +146,15 @@ test('choose a catalogue city, persist it and navigate to movies and account', a
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Choose city' }).click({ timeout: 5000 });
-  await page.getByLabel('Find a city').fill('mum');
-  await page.getByRole('button', { name: 'Mumbai' }).click();
+  await expect(page.getByRole('heading', { name: 'Hello, Bengaluru!' })).toBeVisible();
+  await expect(page.getByLabel('Find a city')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Explore Bengaluru' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('scene.browse'))).toBe('Bengaluru');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Choose city' })).toContainText('Mumbai');
+  await expect(page.getByRole('button', { name: 'Choose city' })).toContainText('Bengaluru');
   const request = page.waitForRequest((req) => req.url().includes('category=movie'));
   await page.getByRole('link', { name: 'Movies', exact: true }).first().click();
-  expect(new URL((await request).url()).searchParams.get('city')).toBe('Mumbai');
+  expect(new URL((await request).url()).searchParams.get('city')).toBe('Bengaluru');
   await expect(page.getByText('No events match your filters.')).toBeVisible();
   await page.getByRole('link', { name: 'Account' }).click();
   await expect(page.getByRole('main').getByText('guest@example.com')).toBeVisible();
