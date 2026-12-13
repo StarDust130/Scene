@@ -14,7 +14,7 @@ React SPA → FastAPI REST API → PostgreSQL. A modular monolith; no Redis, que
 
 ## Boundaries to introduce as needed
 - Auth: the users migration enforces normalized unique email addresses and customer/admin roles. The API hashes passwords with Argon2id, issues short-lived JWTs and loads the current user and role from PostgreSQL. Phone sign-in uses native forms and Message Central VerifyNow. PostgreSQL reserves every outbound send before the provider call, serializes quota checks across workers, and records provider verification IDs and attempt counts. Verified numbers identify phone-only customers independently of email accounts.
-- Events: catalogue, admin mutations and search. Every bookable movie screening is an event or has a one-to-one event identity.
+- Events: an authenticated PostgreSQL catalogue with indexed start-time ordering, case-insensitive search, and admin mutations. PostgreSQL stores precise prices and enforces normalized unique codes and bounded inventory. Archival keeps UUIDs and codes reserved. Metadata edits cannot change inventory. Seat additions lock the event row and increase capacity and availability together. Phase 4 will link bookings to event UUIDs and must test archival against booking history. Movie screenings can extend the catalogue using the same event identity.
 - Bookings: inventory updates, immutable booking-time price, ownership and cancellation. One authoritative inventory model; both seat-selection and quantity APIs must update it atomically.
 - Movies/cinemas: server-side OMDb metadata, posters, ratings and descriptions, plus venue imports, fixture data and source attribution. Simulated screening schedules, prices and layouts; bookings and inventory remain PostgreSQL-backed.
 

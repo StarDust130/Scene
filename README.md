@@ -4,7 +4,7 @@ Your city. Your people. Your scene.
 
 A demo entertainment booking application for the Incubyte software craftsmanship assessment. Actual movie/venue metadata is planned; demo screening schedules, seating, pricing and ticket reservations will not represent live cinema inventory or real sales.
 
-**Status:** Scene has a PostgreSQL API foundation and email/password authentication.
+**Status:** Scene supports authentication, event discovery and admin event management on PostgreSQL.
 
 ## Prerequisites
 
@@ -164,6 +164,32 @@ Each demo login creates a fresh customer UUID. That account has no email, passwo
 Scene reserves an SMS request in PostgreSQL before contacting the provider. The 60-second cooldown and caps of three sends per number and ten sends globally apply across API workers. Daily limits reset at midnight IST. A failed or unconfirmed provider send still counts against both limits because it may have been billed. Each challenge allows at most five verification attempts. The backend exchanges the code with VerifyNow and issues a Scene JWT only after the provider confirms the stored number and verification ID. [VerifyNow India API documentation](https://www.messagecentral.com/en-in/product/verify-now/api-india)
 
 Automated tests use provider test doubles and do not send SMS.
+
+## Event catalogue
+
+Apply the local migration and load six simulated events:
+
+```bash
+docker compose up -d --wait db
+(cd apps/api && uv run alembic upgrade head && uv run python -m scene_api.seed_events)
+npm run dev
+```
+
+Open `http://localhost:5173`, sign in as a customer or use **Try demo**, then browse **Discover**. Filter by name, venue, city, category, date or price. Open an event to see its description, scheduled time and availability. The seed inserts missing event codes without resetting inventory, overwriting edits or reviving archived events. The sample events and venues are fictional. A second run on the same catalogue inserts zero rows.
+
+To try event management, provision a local administrator with `(cd apps/api && uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin")`, sign in using email/password, then open **Admin**. Create an event with a new code and future start time, edit it, add seats, and confirm an archive. Reload to verify persistence.
+
+| Endpoint | Access and behavior |
+| --- | --- |
+| `POST /api/events` | Admin. Creates an event with all seats initially available. |
+| `GET /api/events` | Authenticated. Upcoming events, including sold-out entries. |
+| `GET /api/events/search` | Authenticated. Filters include `name`, `venue`, `city`, `category`, `from_date`, `to_date`, `min_price` and `max_price`. |
+| `GET /api/events/{id}` | Authenticated. Event detail. Past details are available to admins. |
+| `PUT /api/events/{id}` | Admin. Updates supplied metadata fields. |
+| `DELETE /api/events/{id}` | Admin. Archives the event and retains its row and code. |
+| `POST /api/events/{id}/add-seats` | Admin. Accepts `{"seats": 50}` and adds capacity and available seats together. |
+
+Dates use ISO 8601 timestamps with explicit UTC offsets. Prices use exact decimal rupees and are returned as strings. List responses include `items`, `total`, `limit` and `offset`. Pages sort by start time then event code. Both discovery routes accept admin-only `include_past=true`. Booking and verification of booking-history preservation are Phase 4 work.
 
 ## Backend layout
 

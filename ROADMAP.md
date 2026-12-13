@@ -128,19 +128,21 @@ Include separate trailers for other AI tools when they contributed, using their 
 
 Every event has a unique ID and event code, name, venue, category, start date/time, ticket price and available seat count. Use timezone-aware timestamps and exact monetary representation (integer minor units or fixed decimal).
 
-- [ ] `POST /api/events` — admin creates events.
-- [ ] `GET /api/events` — authenticated list of upcoming events.
-- [ ] `GET /api/events/search` — filter by name, venue, category, date range and price range; support sensible combinations.
-- [ ] `PUT /api/events/:id` — admin updates event details.
-- [ ] `DELETE /api/events/:id` — admin deletes events; protect existing booking records using a documented restriction or archival policy.
-- [ ] `POST /api/events/:id/add-seats` — admin increases available inventory by a positive whole number.
-- [ ] Enforce event-code uniqueness on create and update at the database level; return clear errors.
-- [ ] Validate prices, dates and capacity; prevent inventory edits that invalidate existing bookings.
-- [ ] Seed realistic upcoming concerts, sports, conferences, theatre and movie screenings, plus sold-out and past fixtures for tests.
+- [x] `POST /api/events` — admin creates events.
+- [x] `GET /api/events` — authenticated list of upcoming events.
+- [x] `GET /api/events/search` — filter by name, venue, category, date range and price range; support sensible combinations.
+- [x] `PUT /api/events/:id` — admin updates event details.
+- [x] `DELETE /api/events/:id` — admin archives events and retains their records.
+- [x] `POST /api/events/:id/add-seats` — admin increases available inventory by a positive whole number.
+- [x] Enforce event-code uniqueness on create and update at the database level; return clear errors.
+- [x] Validate prices, dates and capacity; restrict capacity changes to atomic seat additions.
+- [x] Seed realistic upcoming concerts, sports, conferences, theatre and movie screenings, plus sold-out and past fixtures for tests.
 
-**TDD targets:** CRUD permissions, duplicate code on create/update, invalid input, upcoming-only listing, every search filter, combined filters, seat additions, missing events, deletion with bookings.
+- [x] Customer catalogue, event details and admin management screens.
 
-**Exit gate:** All six specified event routes work with persistence, clear errors and admin authorization. General event booking remains supported alongside movies.
+Phase 3 verification covers archival and inventory constraints. Booking-history integration tests belong to Phase 4.
+
+**Exit gate:** All six specified event routes work with persistence, clear errors and admin authorization. The catalogue supports both movies and general events.
 
 ## 🎫 Phase 4 — Booking engine · P0
 
