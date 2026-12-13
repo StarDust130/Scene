@@ -15,57 +15,181 @@ import {
   UserRound,
   CalendarDays,
 } from 'lucide-react';
-import { type User } from './auth';
-import { useEventsResource } from './events';
-import { Art, Brand, Boundary, Dialog } from './Ui';
+import { apiRequest, ApiError, type User } from './auth';
+import { useEventsResource, type EventPage } from './events';
+import { Art, Brand, Boundary, Dialog, Failure } from './Ui';
 import { MyBookings } from './MyBookings';
 import { EventCatalogue } from './Discovery';
 import { EventDetails } from './EventCatalogue';
 
 import { Movies } from './Movies';
-import { type Point } from './cinema';
+import { locate, type Point } from './cinema';
 const FilmAdmin = lazy(() => import('./FilmAdmin'));
 const AdminEvents = lazy(() => import('./AdminEvents'));
 
 type Session = { user: User; token: string; onUnauthorized: () => void; logout: () => void };
 
 function Cities({
+  token,
+  onUnauthorized,
   select,
   close,
-}: { select: (city: string, point?: Point) => void; close: () => void }) {
+}: { select: (city: string, point?: Point) => void; close: () => void } & Pick<
+  Session,
+  'token' | 'onUnauthorized'
+>) {
+  const [local, only] = useState(true);
+  const [message, notify] = useState('');
+  const [suggestion, suggest] = useState<{ city: string; point: Point }>();
+  function detect() {
+    const unavailable = () => notify('Choose manually. Location unavailable or permission denied.');
+    if (!window.isSecureContext || !navigator.geolocation) return unavailable();
+    suggest(undefined);
+    notify('Locating…');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const point = { lat: coords.latitude, lon: coords.longitude };
+        const city = locate(point, coords.accuracy);
+        if (
+          !Number.isFinite(coords.accuracy) ||
+          coords.accuracy > 3000 ||
+          !Number.isFinite(point.lat) ||
+          !Number.isFinite(point.lon)
+        )
+          return notify('Choose manually. The location estimate is too imprecise.');
+        if (city === 'Bengaluru') {
+          suggest({ city, point });
+          notify('Suggested city based on your approximate location.');
+        } else
+          notify('This location is outside our Bengaluru service area. Browse Bengaluru instead.');
+      },
+      (e) =>
+        notify(
+          'Choose manually. ' +
+            (e.code === 1
+              ? 'Location permission denied.'
+              : e.code === 3
+                ? 'Location timed out.'
+                : 'Location unavailable.'),
+        ),
+      { timeout: 8000, maximumAge: 0 },
+    );
+  }
+  const [query, search] = useState('');
+  const [cities, set] = useState<string[]>();
+  const [error, fail] = useState(false);
+  const [version, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const catalogue = await apiRequest<{ region?: string }>(
+        '/cinema?discovery=true&region_only=true',
+        token,
+      );
+      if (!active) return;
+      if (catalogue.region) {
+        set(['Bengaluru']);
+        return;
+      }
+      only(false);
+      const names = new Set<string>(['Bengaluru']);
+      let offset = 0;
+      while (active) {
+        const { items, total } = await apiRequest<EventPage>(
+          '/events/search?exclude_screenings=true&limit=100&offset=' + offset,
+          token,
+        );
+        items.forEach((event) => names.add(event.city));
+        offset += items.length;
+        if (!items.length || offset >= total) break;
+      }
+      if (active) set([...names].sort());
+    }
+    load().catch((e) => {
+      if (active) {
+        if (e instanceof ApiError && e.status === 401) onUnauthorized();
+        else fail(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [token, onUnauthorized, version]);
+  const matches = cities?.filter((city) => city.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <Dialog title="Choose your city" close={close}>
-  <div className="flex flex-col items-center px-5 py-6 text-center">
-    <div className="relative mb-5">
-      <div className="absolute inset-0 rounded-full bg-amber-400/10 blur-2xl" />
-      <Art name="retro-city-map" size={140} />
-    </div>
+      <div className="stack">
+        {local ? (
+          <div className="flex flex-col items-center px-5 py-6 text-center">
+            <div className="relative mb-5">
+              <div className="absolute inset-0 rounded-full bg-amber-400/10 blur-2xl" />
+              <Art name="retro-city-map" size={140} />
+            </div>
 
-    <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-500">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      Available now
-    </span>
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-500">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Available now
+            </span>
 
-    <h2 className="text-3xl font-bold tracking-tight">
-      Hello, Bengaluru!
-    </h2>
+            <h2 className="text-3xl font-bold tracking-tight">Hello, Bengaluru!</h2>
 
-    <p className="mt-2 max-w-[280px] text-sm leading-relaxed opacity-60">
-      Scene is currently available exclusively in Bengaluru for this demo.
-    </p>
+            <p className="mt-2 max-w-[280px] text-sm leading-relaxed opacity-60">
+              Scene currently serves Bengaluru only for this demo.
+            </p>
 
-    <button
-      className="btn mt-7 w-full"
-      onClick={() => select('Bengaluru')}
-    >
-      Explore Bengaluru →
-    </button>
+            <button className="btn mt-7 w-full" onClick={() => select('Bengaluru')}>
+              Explore Bengaluru →
+            </button>
 
-    <p className="mt-4 text-xs opacity-40">
-      More cities. More stories. Coming soon.
-    </p>
-  </div>
-</Dialog>
+            <p className="mt-4 text-xs opacity-40">More cities. More stories. Coming soon.</p>
+          </div>
+        ) : (
+          <div className="row">
+            <Art name="retro-city-map" size={82} />
+            <label className="flex-1">
+              Find a city
+              <input type="search" value={query} onChange={(e) => search(e.target.value)} />
+            </label>
+          </div>
+        )}
+        <button className="outlineBtn" disabled={message === 'Locating…'} onClick={detect}>
+          Use my location
+        </button>
+        <p className="note">Compare nearby cinemas on this device. Only your selected city is saved.</p>
+        {message && <p aria-live="polite">{message}</p>}
+        {suggestion && (
+          <button className="btn" onClick={() => select(suggestion.city, suggestion.point)}>
+            Use {suggestion.city}
+          </button>
+        )}
+        {!local && (
+          <button className="btn" onClick={() => select('')}>
+            All cities
+          </button>
+        )}
+        {error ? (
+          <Failure
+            error="Unable to load cities."
+            retry={() => {
+              fail(false);
+              retry(version + 1);
+            }}
+          />
+        ) : !matches ? (
+          <p role="status">Loading cities…</p>
+        ) : matches.length ? (
+          <div className="grid grid-cols-2 gap-2">
+            {matches.map((city) => (
+              <button className="outlineBtn" key={city} onClick={() => select(city)}>
+                {city}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p>No matching cities with upcoming events.</p>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
@@ -217,7 +341,7 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
         {admin && <Link to="/admin">Admin</Link>}
         {pathname !== '/account' && (
           <button className="logoutAction" onClick={logout}>
-            Logout
+            Sign out
           </button>
         )}
       </header>
@@ -259,6 +383,8 @@ export function Shell({ user, token, onUnauthorized, logout }: Session) {
       </main>
       {open && (
         <Cities
+          token={token}
+          onUnauthorized={onUnauthorized}
           close={() => toggle(false)}
           select={(value, coords) => {
             setPoint(coords);
