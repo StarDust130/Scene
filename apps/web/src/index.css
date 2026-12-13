@@ -134,3 +134,17 @@ body { margin: 0; min-width: 320px; }
     @apply font-sans;
   }
 }
+main form input {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  border: 1px solid #77776b;
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  background: #22221c;
+}
+
+main :is(input, button, a):focus-visible {
+  outline: 2px solid #d8fa68;
+  outline-offset: 3px;
+}
