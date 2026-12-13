@@ -76,6 +76,11 @@ class Settings(BaseSettings):
         ):
             raise ValueError("JWT_SECRET is required in production")
 
+        if self.jwt_secret is not None:
+            key = self.jwt_secret.get_secret_value()
+            if key and (len(key.encode()) < 32 or len(set(key)) < 12):
+                raise ValueError("JWT_SECRET must be a randomly generated key of at least 32 bytes")
+
         return self
 
     @property

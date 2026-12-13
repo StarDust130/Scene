@@ -1,3 +1,4 @@
+from secrets import token_urlsafe
 from typing import Any
 
 import pytest
@@ -97,8 +98,14 @@ def test_production_requires_a_jwt_secret() -> None:
 
 
 def test_production_secret_is_not_revealed_by_repr() -> None:
-    settings = make_settings(app_env="production", jwt_secret="super-secret-value")
+    key = token_urlsafe(48)
+    settings = make_settings(app_env="production", jwt_secret=key)
 
     assert settings.jwt_secret is not None
-    assert settings.jwt_secret.get_secret_value() == "super-secret-value"
-    assert "super-secret-value" not in repr(settings)
+    assert settings.jwt_secret.get_secret_value() == key
+    assert key not in repr(settings)
+
+
+def test_production_rejects_short_signing_keys() -> None:
+    with pytest.raises(ValidationError, match="JWT_SECRET"):
+        make_settings(app_env="production", jwt_secret="too-short")
