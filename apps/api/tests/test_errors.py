@@ -60,7 +60,7 @@ def test_unexpected_errors_do_not_leak_internal_details(
     assert body["request_id"] == response.headers["x-request-id"]
     assert "internal detail" not in response.text
     assert response.headers["access-control-allow-origin"] == origin
-    assert response.headers["access-control-expose-headers"] == "X-Request-ID"
+    assert response.headers["access-control-expose-headers"] == "X-Request-ID, Retry-After"
     stdout = capsys.readouterr().out
     assert "request_failed" in stdout
     assert "internal detail that must not leak" not in stdout

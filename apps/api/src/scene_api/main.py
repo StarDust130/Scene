@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api.auth import router as auth_router
 from .api.health import router as health_router
+from .api.phone_auth import router as phone_router
 from .auth_limits import AuthenticationLimits
 from .config import Settings, get_settings
 from .db.engine import create_db_engine
@@ -52,10 +53,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
-            expose_headers=["X-Request-ID"],
+            expose_headers=["X-Request-ID", "Retry-After"],
         )
     application.add_middleware(RequestContextMiddleware)
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
+    application.include_router(phone_router)
     return application

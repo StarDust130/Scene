@@ -37,7 +37,7 @@ class PublicUser(BaseModel):
 
     id: UUID
     name: str
-    email: str
+    email: str | None
     role: Literal["customer", "admin"]
 
 
@@ -85,10 +85,14 @@ def login(
 ) -> AccessToken:
     user = session.scalar(select(User).where(User.email == payload.email.lower()))
     if (
-        not passwords.verify(payload.password, user.password_hash if user else dummy_hash)
+        not passwords.verify(payload.password, (user.password_hash if user else None) or dummy_hash)
         or not user
     ):
         raise unauthorized()
+    return issue_token(user, request, response)
+
+
+def issue_token(user: User, request: Request, response: Response) -> AccessToken:
     now = datetime.now(UTC)
     response.headers["Cache-Control"] = "no-store"
     return AccessToken(

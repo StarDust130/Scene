@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
     jwt_secret: SecretStr | None = None
+    message_central_customer_id: str = Field(default="", repr=False)
+    message_central_auth_token: SecretStr | None = None
 
     @field_validator("database_url", "test_database_url")
     @classmethod
