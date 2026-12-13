@@ -1,21 +1,27 @@
 <div align="center">
-  <img src="apps/web/public/logo.png" alt="Scene logo" width="100" />
+  <img src="docs/readme/hero.png" alt="Scene — Your city. Your people. Your scene." width="100%" />
   <h1>Scene</h1>
-  <h3>Your city. Your people. Your scene.</h3>
-  <p><b>Good stories deserve a front-row seat.</b></p>
-  <p>A Bengaluru-first entertainment discovery and booking experience —<br/>from finding your next film to holding your very own digital ticket.</p>
+  <p><b>A little magic on the screen. A lot of engineering behind it.</b></p>
   <p>
-    <a href="https://scene.chandrashekhar.me"><b>Explore Scene ↗</b></a> ·
-    <a href="https://scene-63e43e00c3eb.herokuapp.com/docs">API reference</a> ·
-    <a href="#-quick-start">Run locally</a> ·
-    <a href="docs/architecture.md">Architecture</a>
+    <a href="https://scene.chandrashekhar.me"><img alt="Open Scene" src="https://img.shields.io/badge/Explore_Scene-%E2%86%97-D8FA68?style=for-the-badge&logoColor=151512" /></a>
+    <a href="https://scene-63e43e00c3eb.herokuapp.com/docs"><img alt="API documentation" src="https://img.shields.io/badge/API_Docs-151512?style=for-the-badge&logo=fastapi&logoColor=D8FA68" /></a>
+    <a href="https://github.com/StarDust130/Scene/actions/workflows/ci.yml"><img alt="Quality checks" src="https://github.com/StarDust130/Scene/actions/workflows/ci.yml/badge.svg" /></a>
   </p>
-  <a href="https://github.com/StarDust130/Scene/actions/workflows/ci.yml"><img src="https://github.com/StarDust130/Scene/actions/workflows/ci.yml/badge.svg" alt="Quality checks" /></a>
-  <img src="https://img.shields.io/badge/React-19-151512?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
-  <img src="https://img.shields.io/badge/FastAPI-Python_3.12-151512?style=flat-square&logo=fastapi&logoColor=009688" alt="FastAPI Python 3.12" />
-  <img src="https://img.shields.io/badge/PostgreSQL-17-151512?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 17 in development" />
-  <img src="https://img.shields.io/badge/coverage-90%25-D8FA68?style=flat-square" alt="90% API statement coverage at 4457553" />
-  <br/><br/>
+  <p><a href="#-the-experience">Experience</a> · <a href="#-architecture">Architecture</a> · <a href="#-quick-start">Quick start</a> · <a href="#-built-to-be-tested">Quality</a> · <a href="#my-ai-usage">AI usage</a></p>
+</div>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><h2>154</h2>API tests passed</td>
+    <td align="center" width="25%"><h2>90%</h2>API statement coverage</td>
+    <td align="center" width="25%"><h2>30</h2>Browser tests passed</td>
+    <td align="center" width="25%"><h2>82,992</h2>Seeded seat records</td>
+  </tr>
+</table>
+
+<sub>Test metrics: <a href="https://github.com/StarDust130/Scene/actions/runs/49140160776">verified CI at 4457553</a>. Seat records: <a href="docs/test-report.md">fresh local seed rehearsal at 5cafe53</a>, not current live inventory.</sub>
+
+<div align="center">
   <img src="docs/screenshots/phase-5cd/home-1440.jpg" alt="Scene discovery home, captured locally" width="100%" />
   <sub>Discover something worth going out for. · Local product capture</sub>
 </div>
@@ -25,7 +31,7 @@
 > [!NOTE]
 > Scene was built for the **Incubyte Software Craftsperson assessment**. Film and cinema metadata draw on real sources; screenings, seat layouts, prices, availability and reservations are simulated. No payment is collected, and Scene tickets do not grant admission to a real venue.
 >
-> The linked deployment is a demonstration environment. Full production booking parity has not been independently verified in this review.
+> The linked deployment is a demonstration environment. Full production booking parity has not been independently verified. See [security and current limitations](#-security-and-current-limitations) before exposing administrator functionality.
 
 ## 🍿 The experience
 
@@ -71,7 +77,7 @@ The administrator workspace manages film metadata, cinema screens, schedules, ge
   </tr>
 </table>
 
-All screenshots above are existing local application captures, not design mockups or proof of current live deployment behaviour. [More screenshots](docs/screenshots/)
+All screenshots above are existing local application captures, not design mockups or proof of current live deployment behaviour. The hero reuses Scene’s own illustration library; architecture graphics describe the inspected source. [More screenshots](docs/screenshots/)
 
 ## ✨ What's inside
 
@@ -85,7 +91,7 @@ All screenshots above are existing local application captures, not design mockup
 | QR ticket references, PDF export, print and share affordances | Stored booking details, historical seat labels and cancellation state |
 | Admin catalogue, screen layouts, inventory and analytics | Server-side role checks on management routes, PostgreSQL aggregates and archival history |
 
-## 🎨 A little personality
+## 🎨 The Scene design language
 
 The visual language is inspired by cinema marquees and retro ticket stubs: ink-black backgrounds, electric lime actions, warm paper, coral accents, bold typography and playful illustrations. The interface uses Space Grotesk and Plus Jakarta Sans, responsive layouts, labelled controls, visible focus states and reduced-motion support.
 
@@ -107,25 +113,7 @@ The visual language is inspired by cinema marquees and retro ticket stubs: ink-b
 
 A **modular monolith**, deliberately. The frontend and API deploy independently, but reservations, schedules and inventory share one authoritative relational datastore. There is no separate cache service, queue, microservice fleet or payment gateway to operate.
 
-```mermaid
-flowchart LR
-    U[Customer / Admin] --> W[React + TypeScript<br/>Vite SPA · Vercel]
-    W -->|HTTPS / REST / JWT| A[FastAPI · Heroku]
-    A --> AUTH[Identity & rate limits]
-    A --> CAT[Catalogue & scheduling]
-    A --> BOOK[Booking & seat allocation]
-    A --> MET[Analytics & event management]
-    AUTH --> DB[(PostgreSQL · Supabase)]
-    CAT --> DB
-    BOOK --> DB
-    MET --> DB
-    CAT -.-> OM[OMDb metadata]
-    OSM[Bundled OSM venue data] -.-> CAT
-    AUTH -.-> SMS[Message Central VerifyNow]
-    J[Maintenance CLI] --> CAT
-    J --> BOOK
-    J --> AUTH
-```
+<img src="docs/readme/architecture.png" width="100%" alt="System architecture: React Vite on Vercel, FastAPI on Heroku, PostgreSQL on Supabase, application modules and optional integrations" />
 
 Provider integrations are optional. The seasonal catalogue and cinema import run without an OMDb key. The same booking model supports general events and assigned-seat movie screenings. See [architecture notes](docs/architecture.md) for transaction ownership, schema and implementation history.
 
@@ -141,30 +129,11 @@ Provider integrations are optional. The seasonal catalogue and cinema import run
 | Quality | pytest, Vitest, Testing Library, Playwright, Ruff, Pyright, ESLint |
 | Tooling & hosting | uv, npm workspaces, Docker Compose, GitHub Actions, Vercel, Heroku, Supabase |
 
-## 🎟️ The interesting engineering: booking the last seat
+## 🎟️ The engineering behind the last seat
 
 Two customers may click the same seat at almost the same instant. A fast UI is not enough; the database must decide which reservation wins.
 
-```mermaid
-sequenceDiagram
-    participant UI as Customer UI
-    participant API as Booking service
-    participant DB as PostgreSQL
-    UI->>API: Book seats + idempotency key + expected price
-    API->>DB: Begin transaction; lock user for keyed/demo request
-    API->>DB: Check existing request; lock event for new booking
-    API->>DB: Recheck current time, price, inventory and seats
-    alt Valid new reservation
-        API->>DB: Insert booking and active allocations
-        API->>DB: Update availability; commit
-        API-->>UI: 201 + stored reservation and total
-    else Same request already committed
-        API-->>UI: Return original booking
-    else Conflict or invalid input
-        API->>DB: Roll back transaction
-        API-->>UI: Error; refresh availability where appropriate
-    end
-```
+<img src="docs/readme/booking-flow.png" width="100%" alt="Booking flow: request, locking and replay inspection, validation, atomic commit, replay or safe rejection" />
 
 The invariants that matter:
 
@@ -187,7 +156,7 @@ For general events, inventory is quantity-based. There are no temporary seat hol
 
 ### Scheduling and catalogue generation
 
-The curated season imports film metadata and Bengaluru venues, then generates simulated screenings over a rolling seven-day horizon. Scheduling respects Indian release dates and screen conflicts, including a 25-minute turnaround. Stable occurrence keys make repeated generation safe. The current seasonal generator commits each screen batch independently, refreshes conflict checks under an advisory transaction lock and prints progress; interrupted runs can resume without recreating committed occurrences.
+The curated season imports film metadata and Bengaluru venues, then generates simulated screenings over a rolling seven-day horizon. Scheduling respects Indian release dates and screen conflicts, including a 25-minute turnaround. Stable occurrence keys make repeated generation safe. The current seasonal generator commits each screen batch independently, refreshes conflict checks under an advisory transaction lock and prints progress; interrupted runs can resume without recreating committed occurrences. The browser discovery cache is versioned and treats entries older than five minutes as stale (commit `9f28e2b`).
 
 A fresh local verification at commit `5cafe53` recorded **12 films, 18 cinemas, 36 screens, 1,008 screenings and 82,992 seat records**. These are reproducible seed-run observations, not fixed production counts or real cinema availability. [Catalogue service](apps/api/src/scene_api/catalogue.py) · [Verification report](docs/test-report.md)
 
@@ -260,6 +229,10 @@ Choose a unique password when prompted. Do not publish credentials. For optional
 
 The core assessment contract remains intact. Swagger provides the full request and response schemas.
 
+<details>
+<summary><b>Explore the REST endpoints</b></summary>
+<br/>
+
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/auth/register` | Create customer |
@@ -282,11 +255,13 @@ Example core booking body: `{"tickets": 2}`. Inventory addition: `{"seats": 50}`
 
 Every API response carries `X-Request-ID`. Structured logs correlate request IDs, route templates, durations and status codes. Standard error envelopes avoid returning unexpected internal exceptions to clients.
 
+</details>
+
 ## 🧪 Built to be tested
 
 The test strategy favours real PostgreSQL transactions for inventory correctness, not an in-memory substitute for database concurrency.
 
-| Latest verified CI — 13 Dec 2026 | Result |
+| Verified CI snapshot — 13 Dec 2026 | Result |
 | --- | ---: |
 | API integration and unit tests | **154 passed** |
 | Mocked Playwright browser tests | **20 passed** |
@@ -303,7 +278,7 @@ npm run test:web
 npm run build
 
 # Browser suites, after installing Chromium
-npx playwright install chromium --with-deps
+npx playwright install --with-deps chromium
 npm run test:e2e -w @scene/web
 SCENE_BOOKING_E2E=1 npm run test:e2e -w @scene/web
 ```
@@ -311,6 +286,10 @@ SCENE_BOOKING_E2E=1 npm run test:e2e -w @scene/web
 Tests use a dedicated PostgreSQL database ending in `_test`; each run creates and migrates a disposable schema. Never use the production database for tests.
 
 ## 📁 Project structure
+
+<details>
+<summary><b>Explore the monorepo</b></summary>
+<br/>
 
 ```text
 Scene/
@@ -339,6 +318,8 @@ Scene/
 └── setup.sh                     Reproducible local setup
 ```
 
+</details>
+
 ## ☁️ Deployment
 
 | Service | Responsibility |
@@ -364,7 +345,7 @@ Schedule daily rolling catalogue generation and periodic demo inventory/auth cou
 ## 🔐 Security and current limitations
 
 > [!WARNING]
-> At the inspected commit `4457553`, `POST /api/auth/admin-access` issues an administrator token without credentials when an administrator exists. This is an authentication bypass, independent of the customer demo flag. **Remove or secure this endpoint, restore authenticated admin sign-in, and redeploy before allowing public admin access.** CI success does not mitigate this defect. If deployed, restrict the live app until it is corrected. See [auth implementation](apps/api/src/scene_api/api/auth.py).
+> At the inspected commit `9f28e2b`, `POST /api/auth/admin-access` issues an administrator token without credentials when an administrator exists. This is an authentication bypass, independent of the customer demo flag. **Remove or secure this endpoint, restore authenticated admin sign-in, and redeploy before allowing public admin access.** CI success does not mitigate this defect. If deployed, restrict the live app until it is corrected. See [auth implementation](apps/api/src/scene_api/api/auth.py).
 
 Other design boundaries and follow-up work:
 
