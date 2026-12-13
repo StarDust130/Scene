@@ -140,7 +140,7 @@ Every event has a unique ID and event code, name, venue, category, start date/ti
 
 - [x] Customer catalogue, event details and admin management screens.
 
-Phase 3 verification covers archival and inventory constraints. Booking-history integration tests belong to Phase 4.
+Phase 4 integration tests verified that archival preserves booking history and rejects upcoming events with confirmed bookings.
 
 **Exit gate:** All six specified event routes work with persistence, clear errors and admin authorization. The catalogue supports both movies and general events.
 
@@ -148,16 +148,18 @@ Phase 3 verification covers archival and inventory constraints. Booking-history 
 
 **Goal:** Correct ticket inventory, even under concurrent requests.
 
-- [ ] `POST /api/events/:id/book` accepts `{ "tickets": 2 }` exactly as the brief specifies.
-- [ ] Strictly reject zero, negative, fractional, boolean or excessive ticket quantities; invalid requests must leave inventory unchanged.
-- [ ] Reject booking at or after event start time and when sold out.
-- [ ] Decrement inventory and create the booking in one database transaction; prevent overselling using row locks or an atomic conditional update.
-- [ ] Persist user, event, ticket count, booking-time total price, booking timestamp and confirmed/cancelled status.
-- [ ] Calculate totals on the server using the price at booking time, never trust client totals.
-- [ ] `GET /api/bookings/me` returns only the authenticated user's bookings.
-- [ ] `POST /api/bookings/:id/cancel` permits only the owner, only before the event begins, only once.
-- [ ] Atomically restore inventory when cancellation succeeds; preserve historical price and record.
-- [ ] Verify transaction rollback on failure and consistent locking across booking, cancellation and inventory updates.
+- [x] `POST /api/events/:id/book` accepts `{ "tickets": 2 }` exactly as the brief specifies.
+- [x] Strictly reject zero, negative, fractional, boolean or excessive ticket quantities; invalid requests must leave inventory unchanged.
+- [x] Reject booking at or after event start time and when sold out.
+- [x] Decrement inventory and create the booking in one database transaction; prevent overselling using row locks or an atomic conditional update.
+- [x] Persist user, event, ticket count, booking-time total price, booking timestamp and confirmed/cancelled status.
+- [x] Calculate totals on the server using the price at booking time, never trust client totals.
+- [x] `GET /api/bookings/me` returns only the authenticated user's bookings.
+- [x] `POST /api/bookings/:id/cancel` permits only the owner, only before the event begins, only once.
+- [x] Atomically restore inventory when cancellation succeeds; preserve historical price and record.
+- [x] Verify transaction rollback on failure and consistent locking across booking, cancellation and inventory updates.
+
+- [x] Customer quantity booking, confirmation and cancellation work through the live web and API.
 
 ### Critical tests — do not skip
 

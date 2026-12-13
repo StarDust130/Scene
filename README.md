@@ -4,7 +4,7 @@ Your city. Your people. Your scene.
 
 A demo entertainment booking application for the Incubyte software craftsmanship assessment. Actual movie/venue metadata is planned; demo screening schedules, seating, pricing and ticket reservations will not represent live cinema inventory or real sales.
 
-**Status:** Scene supports authentication, event discovery and admin event management on PostgreSQL.
+**Status:** Scene supports authentication, event discovery, transactional demo bookings and admin event management on PostgreSQL.
 
 ## Prerequisites
 
@@ -189,7 +189,30 @@ To try event management, provision a local administrator with `(cd apps/api && u
 | `DELETE /api/events/{id}` | Admin. Archives the event and retains its row and code. |
 | `POST /api/events/{id}/add-seats` | Admin. Accepts `{"seats": 50}` and adds capacity and available seats together. |
 
-Dates use ISO 8601 timestamps with explicit UTC offsets. Prices use exact decimal rupees and are returned as strings. List responses include `items`, `total`, `limit` and `offset`. Pages sort by start time then event code. Both discovery routes accept admin-only `include_past=true`. Booking and verification of booking-history preservation are Phase 4 work.
+Dates use ISO 8601 timestamps with explicit UTC offsets. Prices use exact decimal rupees and are returned as strings. List responses include `items`, `total`, `limit` and `offset`. Pages sort by start time then event code. Both discovery routes accept admin-only `include_past=true`. Archival retains booking history and returns a conflict for an upcoming event with confirmed bookings.
+
+## Demo bookings
+
+```bash
+docker compose up -d --wait db
+(cd apps/api && uv run alembic upgrade head && uv run python -m scene_api.seed_events)
+npm run dev
+```
+
+1. Open `http://localhost:5173` and sign in with email/password or **Try demo** when enabled. Open an upcoming event in **Discover** and note its available seats.
+2. Select a quantity and choose **Confirm demo booking**. Check the booking reference and final total. Availability should decrease by the chosen quantity.
+3. Open **My Bookings**, select **Cancel booking**, then **Confirm cancellation**. The row remains visible with its original price and a **Cancelled** status. Reopen the event to see its restored availability.
+4. For admin checks, sign in as a provisioned administrator and open **Admin**. Use **Add seats** to increase capacity and availability together. Change a ticket price and check the customer's historical total. Archival of an upcoming event with a confirmed booking returns a conflict.
+
+| Endpoint | Behaviour |
+| --- | --- |
+| `POST /api/events/{id}/book` | Authenticated. Submit `{"tickets": 2}`. Returns 201 with the confirmed booking and server-calculated price. |
+| `GET /api/bookings/me` | Authenticated. Returns the caller's confirmed and cancelled bookings, newest first, with event details. Supports `limit` and `offset`. |
+| `POST /api/bookings/{id}/cancel` | Owner only. Returns the cancelled booking and restores inventory when the event has yet to start. |
+
+Each accepted booking request creates a distinct reservation. If the network fails after submitting, check **My Bookings** before retrying. Reservations are for demonstration and confer no admission rights.
+
+Run the real browser booking suite with `SCENE_BOOKING_E2E=1 npm run test:e2e -w @scene/web`. It starts its own API and web servers and uses a disposable schema in the configured PostgreSQL test database. [Phase 4 verification](docs/phase-4-verification.md)
 
 ## Backend layout
 
@@ -210,7 +233,7 @@ apps/api/
   tests/                      Real PostgreSQL integration tests
 ```
 
-Callers own transaction boundaries: the session dependency rolls back on exceptions and always closes the session, but write services must commit explicitly. Future booking work will use PostgreSQL transactions and row-level locking.
+Callers own transaction boundaries: the session dependency rolls back on exceptions and always closes the session, but write services must commit explicitly. Booking and event mutations use PostgreSQL transactions and row locks.
 
 ## Documentation
 
