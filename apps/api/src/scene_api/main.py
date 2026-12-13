@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from secrets import token_urlsafe
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="Scene API", version="0.1.0", lifespan=lifespan)
     application.state.settings = app_settings
+    secret = app_settings.jwt_secret
+    application.state.jwt_key = (secret.get_secret_value() if secret else "") or token_urlsafe(48)
 
     application.add_middleware(UnexpectedErrorMiddleware)
     if app_settings.cors_origins:
