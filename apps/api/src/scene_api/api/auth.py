@@ -133,6 +133,12 @@ def current_user(
 AuthenticatedUser = Annotated[User, Depends(current_user)]
 
 
+def require_admin(user: AuthenticatedUser) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Administrator access is required.")
+    return user
+
+
 @router.get("/me")
 def me(user: AuthenticatedUser, response: Response) -> PublicUser:
     response.headers["Cache-Control"] = "no-store"
