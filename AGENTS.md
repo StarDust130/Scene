@@ -3,10 +3,16 @@
 This is a fresh Incubyte Event Ticket Booking System assessment. The original PDF is the source of truth. Read `docs/requirements.md` and `docs/architecture.md` first.
 
 ## Mandatory workflow
-- Implement one small observable behaviour at a time. Write its test first; run it and verify failure for the intended reason. Stop and show the result before implementation unless the user explicitly authorizes autonomous cycles.
-- Commit the failing test (RED), implement the minimum correct change, rerun relevant tests (GREEN), then refactor only when useful and rerun tests. Commit each meaningful stage. Never fabricate a TDD history or weaken tests to pass.
-- Every AI-assisted commit must include the actual tool's `Co-authored-by: Tool Name <AI@users.noreply.github.com>` trailer. Include all assisting tools where applicable. Do not commit without user authorization.
+- Make small, atomic, feature-specific commits throughout development. Keep each commit focused on one observable behaviour or supporting change. Commit each stage as it happens and never batch an entire phase into one commit.
+- From Phase 2 onward, follow genuine Red-Green-Refactor for every meaningful feature during implementation. Use descriptive Conventional Commits.
+  1. RED — Write and run the tests, verify the expected failure, and commit before implementation. Example commit: `test(auth): define user registration behaviour`. Show the RED result and pause unless the user authorizes autonomous cycles.
+  2. GREEN — Implement the behaviour, run the tests, verify they pass, and commit. Example commit: `feat(auth): implement user registration`.
+  3. REFACTOR — Improve the implementation where needed, rerun the tests, verify they pass, and commit the refactor. Example commit: `refactor(auth): simplify registration service`.
+- Repeat the cycle for the next behaviour, such as `test(auth): define invalid credentials behaviour` followed by `feat(auth): implement credential validation`.
+- Never fabricate Git history or test results. Never weaken tests to make them pass.
+- Include accurate `Co-authored-by` trailers for every AI tool that contributed to a commit. Every Codex-assisted commit must contain exactly `Co-authored-by: Codex <noreply@openai.com>` as its Codex trailer. The generic `AI@users.noreply.github.com` address is prohibited for Codex. Do not commit without user authorization.
 - Preserve all original assessment-related AI sessions in `prompts/` or complete public share links. Redact only permitted credentials, personal information and local paths. No summaries or rewritten transcripts. Never copy unrelated sessions or secret files.
+- Update `ROADMAP.md` after verifying completed functionality.
 - The scaffold smoke checks are infrastructure checks; do not represent them as evidence of test-first business features.
 
 ## Engineering
