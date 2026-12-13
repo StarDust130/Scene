@@ -252,6 +252,11 @@ def test_current_season(cinema: BookingApi):  # noqa: F811
     blocked = [x["id"] for x in seats(b) if x["booked"]]
     assert len(blocked) == s["capacity"] - s["available_seats"] > 0
     assert reserve(b, blocked[:1]).status_code == 409
+    report = a.client.get("/api/cinema/analytics", headers=a.headers[2]).json()
+    assert report["inventory"]["blocked"] >= len(blocked)
+    assert report["totals"]["confirmed"] == 0
+    assert report["totals"]["tickets"] == 0
+    assert report["totals"]["value"] == "0"
     order = reserve(b, None, key="auto", tickets=2).json()
     assert not set(order["seat_ids"]).intersection(blocked)
     assert reserve(b, None, key="auto", tickets=2).json()["id"] == order["id"]
