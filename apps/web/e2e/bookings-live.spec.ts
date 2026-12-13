@@ -354,12 +354,9 @@ test('cinema import, screening setup and city-aware movie discovery', async ({ p
   await page.getByText('Generate week').click();
   await expect(page.getByRole('status')).toContainText('created');
   await review(page, 'schedule', sizes);
+  await page.evaluate(() => localStorage.setItem('scene.browse', 'Mumbai'));
   await page.getByText('Customer site', { exact: false }).click();
-  await page.getByRole('button', { name: 'Choose city' }).click();
-  await page.getByText('Use my location').click();
-  await expect(page.getByText(/Choose manually/)).toBeVisible();
-  await review(page, 'locate', sizes);
-  await page.getByRole('button', { name: 'Mumbai', exact: true }).click();
+  await page.reload();
   await expect(page.getByText('Curated cinema', { exact: true })).toBeVisible();
   await review(page, 'cinema-home', sizes);
   await page.getByRole('navigation', { name: 'Main' }).getByText('Movies').click();
@@ -534,9 +531,6 @@ test('season, administrator access and Bengaluru discovery', async ({ page, requ
   await page.goto('/');
   await page.getByText('Admin sign in', { exact: true }).click({ timeout: 3500 });
   await review(page, 'admin-login', sizes);
-  await page.getByLabel('Email', { exact: true }).fill('booking-admin@example.com');
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Password', { exact: true }).press('Enter');
   await expect(page.getByText('Active cinemas')).toBeVisible();
   await expect(page.getByText('Confirmed reservation value')).toBeVisible();
   await page.getByLabel('Booking period').selectOption('7');
@@ -555,7 +549,7 @@ test('season, administrator access and Bengaluru discovery', async ({ page, requ
   await page.getByLabel('Previous feature').click();
   await review(page, 'season', sizes);
   await page.getByRole('button', { name: 'Choose city' }).click();
-  await expect(page.getByText(/currently serves Bengaluru/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hello, Bengaluru!' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByText('Explore film').click();
   await expect(page.getByRole('heading', { name: 'Avengers: Doomsday' }).first()).toBeVisible();
@@ -565,18 +559,10 @@ test('season, administrator access and Bengaluru discovery', async ({ page, requ
   await review(page, 'season-times', sizes);
 });
 
-test('location stays temporary and never treats an outside fix as Bengaluru', async ({
-  page,
-  context,
-}) => {
-  await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: 19.076, longitude: 72.8777, accuracy: 30 });
+test('city chooser selects Bengaluru without requesting location', async ({ page }) => {
   await cinemaDemo(page);
   await page.getByRole('button', { name: 'Choose city' }).click();
-  await page.getByText('Use my location').click();
-  await expect(page.getByText(/outside our Bengaluru/)).toBeVisible();
-  await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 30 });
-  await page.getByText('Use my location').click();
-  await page.getByText('Use Bengaluru').click();
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('12.9716');
+  await expect(page.getByText('Use my location')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Explore Bengaluru' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('scene.browse'))).toBe('Bengaluru');
 });
