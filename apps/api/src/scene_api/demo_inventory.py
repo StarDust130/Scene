@@ -10,20 +10,22 @@ from .db.booking import Booking
 from .db.engine import create_db_engine
 from .db.event import Event
 from .inventory import database_now, lock_event
+from .seats import release
 
 
 def release_expired(session: Session, event: Event, now: datetime) -> int:
     if event.starts_at <= now:
         return 0
-    tickets = session.scalars(
+    tickets = session.execute(
         update(Booking)
         .where(
             Booking.event_id == event.id, Booking.status == "confirmed", Booking.expires_at <= now
         )
         .values(status="cancelled", cancelled_at=now, cancellation_reason="demo_expired")
-        .returning(Booking.tickets)
-    )
-    released = sum(tickets)
+        .returning(Booking.id, Booking.tickets)
+    ).all()
+    release(session, [id for id, _ in tickets], now)
+    released = sum(n for _, n in tickets)
     event.available_seats += released
     return released
 

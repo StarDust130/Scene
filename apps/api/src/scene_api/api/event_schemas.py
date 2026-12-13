@@ -16,6 +16,8 @@ from pydantic import (
     model_validator,
 )
 
+from ..seats import Auditorium
+
 MAX_CAPACITY = 1_000_000
 Category = Literal["movie", "concert", "comedy", "sports", "conference", "theatre"]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
@@ -98,6 +100,7 @@ class EventUpdate(BaseModel):
 
 
 class EventView(BaseModel):
+    seating: Auditorium | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -127,6 +130,8 @@ class Pagination(BaseModel):
 
 
 class EventSearch(Pagination):
+    availability: Literal["sold", "available", "past"] | None = None
+    exclude_screenings: bool = False
     name: Title | None = None
     venue: Title | None = None
     city: City | None = None

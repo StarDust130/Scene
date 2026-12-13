@@ -8,8 +8,10 @@ from pydantic import HttpUrl
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from ..db.cinema import Screening
 from ..db.event import Event
 from ..inventory import database_now, has_confirmed_bookings, lock_event
+from ..seats import auditorium
 from .auth import AuthenticatedUser, Database, require_admin
 from .event_schemas import (
     MAX_CAPACITY,
@@ -62,6 +64,19 @@ def page(session: Database, user: AuthenticatedUser, filters: Pagination) -> Eve
     else:
         query = query.where(Event.starts_at > datetime.now(UTC))
     if isinstance(filters, EventSearch):
+        if filters.availability == "past":
+            query = query.where(Event.starts_at <= datetime.now(UTC))
+        elif filters.availability:
+            query = query.where(
+                Event.starts_at > datetime.now(UTC),
+                Event.available_seats == 0
+                if filters.availability == "sold"
+                else Event.available_seats > 0,
+            )
+        if filters.exclude_screenings:
+            query = query.where(
+                ~select(Screening.event_id).where(Screening.event_id == Event.id).exists()
+            )
         for column, value in (
             (Event.name, filters.name),
             (Event.venue, filters.venue),
@@ -110,7 +125,11 @@ def event_details(event_id: UUID, session: Database, user: AuthenticatedUser) ->
     event = find_event(session, event_id)
     if user.role != "admin" and event.starts_at <= datetime.now(UTC):
         raise HTTPException(404, "Event not found.")
-    return EventView.model_validate(event)
+    view = EventView.model_validate(event)
+    view.seating = auditorium(session, event_id)
+    if view.seating:
+        view.available_seats = sum(not seat.booked for seat in view.seating.seats)
+    return view
 
 
 @router.post("", status_code=201, dependencies=[Admin])
@@ -124,6 +143,8 @@ def create_event(payload: EventCreate, session: Database) -> EventView:
 @router.put("/{event_id}", dependencies=[Admin])
 def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> EventView:
     event = lock_event(session, event_id)
+    if session.get(Screening, event_id) and payload.model_fields_set - {"ticket_price"}:
+        raise HTTPException(409, "Only price can change. Archive and replace the screening.")
     if payload.starts_at is not None and payload.starts_at != event.starts_at:
         if payload.starts_at <= database_now(session):
             raise HTTPException(422, "Start time must be in the future.")
@@ -148,6 +169,8 @@ def archive_event(event_id: UUID, session: Database) -> None:
 @router.post("/{event_id}/add-seats", dependencies=[Admin])
 def add_seats(event_id: UUID, payload: SeatAddition, session: Database) -> EventView:
     event = lock_event(session, event_id)
+    if session.get(Screening, event_id):
+        raise HTTPException(409, "Use a new screening with an updated screen layout.")
     if event.capacity + payload.seats > MAX_CAPACITY:
         raise HTTPException(422, "Event capacity would exceed 1000000.")
     event.capacity += payload.seats

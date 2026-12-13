@@ -8,8 +8,10 @@ from scene_api.config import get_settings
 from scene_api.db.auth_limit import AuthLimit
 from scene_api.db.base import Base
 from scene_api.db.booking import Booking
+from scene_api.db.cinema import Screening
 from scene_api.db.event import Event
 from scene_api.db.phone import SmsChallenge
+from scene_api.db.seat import Allocation
 from scene_api.db.user import User
 
 config = context.config
@@ -19,7 +21,8 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 assert all(
-    model.metadata is target_metadata for model in (User, SmsChallenge, Event, Booking, AuthLimit)
+    model.metadata is target_metadata
+    for model in (User, SmsChallenge, Event, Booking, AuthLimit, Screening, Allocation)
 )
 
 

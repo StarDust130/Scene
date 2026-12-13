@@ -1,0 +1,205 @@
+{
+  "Bengaluru": [
+    {
+      "type": "node",
+      "id": 456039716,
+      "tags": {
+        "addr:street": "Sampige Road",
+        "amenity": "cinema",
+        "name": "Sampige Theatre"
+      },
+      "lat": 12.9931208,
+      "lon": 77.5710734
+    },
+    {
+      "type": "node",
+      "id": 953674808,
+      "tags": {
+        "addr:street": "Outer Ring Road",
+        "amenity": "cinema",
+        "name": "Eeshwari Theatre",
+        "name:en": "Eshwari Theater"
+      },
+      "lat": 12.9236391,
+      "lon": 77.5534075
+    },
+    {
+      "type": "node",
+      "id": 1065137172,
+      "tags": {
+        "addr:street": "Commissariat Road",
+        "amenity": "cinema",
+        "brand": "INOX Leisure",
+        "name": "INOX Garuda Mall"
+      },
+      "lat": 12.9698334,
+      "lon": 77.6098091
+    },
+    {
+      "type": "node",
+      "id": 1459472858,
+      "tags": {
+        "addr:street": "Hosur Road",
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR",
+        "operator": "PVR Cinemas"
+      },
+      "lat": 12.9346877,
+      "lon": 77.6116748
+    },
+    {
+      "type": "node",
+      "id": 1463547493,
+      "tags": {
+        "addr:postcode": "560026",
+        "addr:street": "Mysore Road",
+        "amenity": "cinema",
+        "name": "Gopalan Cinemas"
+      },
+      "lat": 12.9357964,
+      "lon": 77.5177929
+    },
+    {
+      "type": "node",
+      "id": 1463592177,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Vaishnavi"
+      },
+      "lat": 12.903508,
+      "lon": 77.5442237
+    },
+    {
+      "type": "node",
+      "id": 1464782423,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Prakash Theatre"
+      },
+      "lat": 13.0968515,
+      "lon": 77.5964304
+    },
+    {
+      "type": "node",
+      "id": 1474863994,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Mukunda Theatre"
+      },
+      "lat": 13.0032065,
+      "lon": 77.6358178
+    },
+    {
+      "type": "node",
+      "id": 1691980738,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR Cinemas"
+      },
+      "lat": 12.9263148,
+      "lon": 77.6753554
+    },
+    {
+      "type": "node",
+      "id": 1794163355,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Mohan Cinema"
+      },
+      "lat": 12.9986487,
+      "lon": 77.5036725
+    },
+    {
+      "type": "node",
+      "id": 1809856714,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Swagath ShankarNag Chitramandira"
+      },
+      "lat": 12.9744138,
+      "lon": 77.6095784
+    },
+    {
+      "type": "node",
+      "id": 2127406148,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Vaibhavi"
+      },
+      "lat": 12.9036309,
+      "lon": 77.5440956
+    },
+    {
+      "type": "node",
+      "id": 2322728638,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "Cinepolis",
+        "name": "Cinepolis"
+      },
+      "lat": 12.8755826,
+      "lon": 77.5952263
+    },
+    {
+      "type": "node",
+      "id": 2481972739,
+      "tags": {
+        "addr:street": "Swamy Vivekananda Road (Old Madras Road)",
+        "addr:suburb": "Nagarvaraplaya",
+        "amenity": "cinema",
+        "name": "Gopalan Cinemas"
+      },
+      "lat": 12.9934178,
+      "lon": 77.6641088
+    },
+    {
+      "type": "node",
+      "id": 2489017325,
+      "tags": {
+        "addr:postcode": "560025",
+        "addr:street": "Dr. Rajkumar Road",
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR Orion Mall",
+        "operator": "PVR Cinemas"
+      },
+      "lat": 13.0106061,
+      "lon": 77.555373
+    },
+    {
+      "type": "node",
+      "id": 2623606892,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Kamakya Theatre"
+      },
+      "lat": 12.9233245,
+      "lon": 77.5533301
+    },
+    {
+      "type": "node",
+      "id": 2908625171,
+      "tags": {
+        "amenity": "cinema",
+        "name": "Galaxy Paradise"
+      },
+      "lat": 12.8914338,
+      "lon": 77.62642
+    },
+    {
+      "type": "node",
+      "id": 3664774925,
+      "tags": {
+        "addr:postcode": "560003",
+        "addr:street": "Sampige Road",
+        "amenity": "cinema",
+        "brand": "INOX Leisure",
+        "name": "INOX Malleshwaram - Mantri Square"
+      },
+      "lat": 12.9920489,
+      "lon": 77.5706285
+    }
+  ]
+}

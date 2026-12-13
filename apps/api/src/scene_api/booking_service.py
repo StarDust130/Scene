@@ -1,13 +1,16 @@
 from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import seats
 from .config import Settings, get_settings
 from .db.booking import Booking
 from .db.event import Event
+from .db.seat import Allocation
 from .db.user import User
 from .demo_inventory import release_expired
 from .inventory import database_now, lock_event
@@ -20,7 +23,11 @@ def create_booking(
     tickets: int,
     key: str | None = None,
     settings: Settings | None = None,
+    seat_ids: list[UUID] | None = None,
+    expected_price: Decimal | None = None,
 ) -> tuple[Booking, Event, datetime]:
+    if seat_ids is not None and (len(seat_ids) != tickets or len(set(seat_ids)) != tickets):
+        raise HTTPException(422, "Choose one unique seat for each ticket.")
     user = session.get_one(User, user_id)
     if key is not None or user.is_demo:
         session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
@@ -34,9 +41,23 @@ def create_booking(
             .execution_options(populate_existing=True)
         )
         if original is not None:
-            if original.event_id != event_id or original.tickets != tickets:
+            if (
+                original.event_id != event_id
+                or original.tickets != tickets
+                or original.explicit_seats != (seat_ids is not None)
+                or (
+                    seat_ids is not None
+                    and set(seat_ids)
+                    != set(
+                        session.scalars(
+                            select(Allocation.seat_id).where(Allocation.booking_id == original.id)
+                        )
+                    )
+                )
+            ):
                 raise HTTPException(409, "This booking key was used for a different request.")
-            event = session.get_one(Event, original.event_id)
+            event = lock_event(session, original.event_id, include_archived=True)
+            session.refresh(original)
             return original, event, database_now(session)
 
     event = lock_event(session, event_id)
@@ -67,7 +88,11 @@ def create_booking(
         expiry = now + timedelta(minutes=settings.demo_booking_ttl_minutes)
     if tickets > event.available_seats:
         raise HTTPException(409, "There are not enough seats available.")
+    if expected_price is not None and expected_price != event.ticket_price:
+        raise HTTPException(409, "Ticket price changed. Review the new total before confirming.")
+    chosen = seats.choose(session, event.id, tickets, seat_ids)
     booking = Booking(
+        explicit_seats=seat_ids is not None,
         user_id=user_id,
         idempotency_key=key,
         expires_at=expiry,
@@ -82,6 +107,7 @@ def create_booking(
     session.flush()
     session.add(booking)
     session.flush()
+    session.add_all(Allocation(booking_id=booking.id, event_id=event.id, seat_id=s) for s in chosen)
     session.commit()
     return booking, event, now
 
@@ -106,6 +132,7 @@ def cancel_booking(
         raise HTTPException(409, "This event has already started.")
     event.available_seats += booking.tickets
     session.flush()
+    seats.release(session, [booking.id], now)
     booking.status = "cancelled"
     booking.cancelled_at = now
     booking.cancellation_reason = (

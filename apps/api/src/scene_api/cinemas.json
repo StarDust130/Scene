@@ -1,0 +1,112 @@
+{
+  "Delhi": [
+    {
+      "type": "node",
+      "id": 928558280,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR Plaza Cinema"
+      },
+      "lat": 28.6350924,
+      "lon": 77.2196937
+    },
+    {
+      "type": "node",
+      "id": 7040469986,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR Rivoli Cinema"
+      },
+      "lat": 28.6309944,
+      "lon": 77.2163377
+    },
+    {
+      "type": "node",
+      "id": 7040536185,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "INOX Leisure",
+        "name": "INOX Nehru Place Cinema"
+      },
+      "lat": 28.549897,
+      "lon": 77.2512556
+    }
+  ],
+  "Mumbai": [
+    {
+      "type": "node",
+      "id": 1697438559,
+      "tags": {
+        "addr:street": "Parulekar Road",
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR Juhu"
+      },
+      "lat": 19.1148228,
+      "lon": 72.8275031
+    },
+    {
+      "type": "node",
+      "id": 5926157724,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "PVR La Reve",
+        "name:en": "PVR La Reve"
+      },
+      "lat": 19.0562025,
+      "lon": 72.8338672
+    },
+    {
+      "type": "node",
+      "id": 10779234834,
+      "tags": {
+        "amenity": "cinema",
+        "brand": "PVR Cinemas",
+        "name": "Maison PVR",
+        "name:en": "Maison PVR"
+      },
+      "lat": 19.0536503,
+      "lon": 72.8511089
+    }
+  ],
+  "Bengaluru": [
+    {
+      "type": "node",
+      "id": 456039716,
+      "tags": {
+        "addr:street": "Sampige Road",
+        "amenity": "cinema",
+        "name": "Sampige Theatre"
+      },
+      "lat": 12.9931208,
+      "lon": 77.5710734
+    },
+    {
+      "type": "node",
+      "id": 953674808,
+      "tags": {
+        "addr:street": "Outer Ring Road",
+        "amenity": "cinema",
+        "name": "Eeshwari Theatre",
+        "name:en": "Eshwari Theater"
+      },
+      "lat": 12.9236391,
+      "lon": 77.5534075
+    },
+    {
+      "type": "node",
+      "id": 1065137172,
+      "tags": {
+        "addr:street": "Commissariat Road",
+        "amenity": "cinema",
+        "brand": "INOX Leisure",
+        "name": "INOX Garuda Mall"
+      },
+      "lat": 12.9698334,
+      "lon": 77.6098091
+    }
+  ]
+}

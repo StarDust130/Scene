@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api.auth import router as auth_router
 from .api.bookings import router as bookings_router
+from .api.cinema import router as cinema_router
 from .api.demo_auth import router as demo_router
 from .api.events import router as events_router
 from .api.health import router as health_router
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(events_router)
     application.include_router(bookings_router)
+    application.include_router(cinema_router)
     application.include_router(demo_router)
     application.include_router(phone_router)
     return application

@@ -1,18 +1,19 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 
 from ..booking_service import cancel_booking, create_booking
 from ..db.booking import Booking, BookingStatus
 from ..db.event import Event
 from ..inventory import database_now
+from ..seats import TicketSeats, history_seats
 from .auth import AuthenticatedUser, Database
-from .event_schemas import Seats, Timestamp
+from .event_schemas import Money, Seats, Timestamp
 
 router = APIRouter(prefix="/api", tags=["bookings"])
 
@@ -21,6 +22,15 @@ class BookingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tickets: Seats
+    seat_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=960)
+    expected_price: Money | None = None
+
+    @field_validator("seat_ids", "expected_price")
+    @classmethod
+    def not_null(cls, value):
+        if value is None:
+            raise ValueError("Omit unused booking options.")
+        return value
 
 
 class BookingEvent(BaseModel):
@@ -33,7 +43,7 @@ class BookingEvent(BaseModel):
     archived_at: Timestamp | None
 
 
-class BookingView(BaseModel):
+class BookingView(TicketSeats):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -50,8 +60,18 @@ class BookingView(BaseModel):
     can_cancel: bool
 
     @classmethod
-    def from_record(cls, row: Booking, event: Event, now: datetime) -> "BookingView":
+    def from_record(
+        cls,
+        session: Database,
+        row: Booking,
+        event: Event,
+        now: datetime,
+        extra: dict[UUID, TicketSeats] | None = None,
+    ) -> "BookingView":
+        if extra is None:
+            extra = history_seats(session, [row.id])
         return cls(
+            **extra.get(row.id, TicketSeats(poster_url=event.poster_url)).model_dump(),
             id=row.id,
             event_id=row.event_id,
             tickets=row.tickets,
@@ -84,9 +104,17 @@ def book(
     idempotency_key: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,128}$")] = None,
 ) -> BookingView:
     return BookingView.from_record(
+        session,
         *create_booking(
-            session, event_id, user.id, payload.tickets, idempotency_key, request.app.state.settings
-        )
+            session,
+            event_id,
+            user.id,
+            payload.tickets,
+            idempotency_key,
+            request.app.state.settings,
+            payload.seat_ids,
+            payload.expected_price,
+        ),
     )
 
 
@@ -94,13 +122,21 @@ def book(
 def history(
     user: AuthenticatedUser,
     session: Database,
+    section: Literal["upcoming", "past", "cancelled"] | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> HistoryPage:
     owned = Booking.user_id == user.id
-    total = session.scalar(select(func.count()).select_from(Booking).where(owned)) or 0
     now = database_now(session)
-    rows = session.execute(
+    if section == "cancelled":
+        owned &= Booking.status == "cancelled"
+    elif section:
+        condition = Event.starts_at > now if section == "upcoming" else Event.starts_at <= now
+        owned &= (Booking.status == "confirmed") & Booking.event_id.in_(
+            select(Event.id).where(condition)
+        )
+    total = session.scalar(select(func.count()).select_from(Booking).where(owned)) or 0
+    query = session.execute(
         select(Booking, Event)
         .join(Event, Event.id == Booking.event_id)
         .where(owned)
@@ -108,8 +144,12 @@ def history(
         .offset(offset)
         .limit(limit)
     )
+    rows = query.all()
+    extra = history_seats(session, [b.id for b, _ in rows])
     return HistoryPage(
-        items=[BookingView.from_record(booking, event, now) for booking, event in rows],
+        items=[
+            BookingView.from_record(session, booking, event, now, extra) for booking, event in rows
+        ],
         total=total,
         limit=limit,
         offset=offset,
@@ -118,4 +158,4 @@ def history(
 
 @router.post("/bookings/{booking_id}/cancel")
 def cancel(booking_id: UUID, user: AuthenticatedUser, session: Database) -> BookingView:
-    return BookingView.from_record(*cancel_booking(session, booking_id, user.id))
+    return BookingView.from_record(session, *cancel_booking(session, booking_id, user.id))
