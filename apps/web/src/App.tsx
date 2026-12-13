@@ -540,19 +540,12 @@ function AuthPage() {
             <button
               className="alternative"
               disabled={busy}
-              onClick={async () => {
-                setBusy(true);
+              onClick={() => {
+                setVisible(false);
+                setRegister(false);
+                setUseEmail(true);
                 setMessage('');
-                try {
-                  const session = await authRequest<{ access_token: string }>('admin-access', {});
-                  sessionStorage.setItem(sessionKey, session.access_token);
-                  navigate('/admin', { replace: true });
-                  setToken(session.access_token);
-                } catch (error) {
-                  setMessage(error instanceof ApiError ? error.message : 'Could not open admin. Try again.');
-                } finally {
-                  setBusy(false);
-                }
+                adminMode(true);
               }}
             >
               Admin sign in

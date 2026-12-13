@@ -93,16 +93,6 @@ def login(
     return issue_token(user, request, response)
 
 
-@router.post("/admin-access")
-def admin_access(request: Request, response: Response, session: Database) -> AccessToken:
-    user = session.scalar(
-        select(User).where(User.role == "admin").order_by(User.created_at).limit(1)
-    )
-    if user is None:
-        raise HTTPException(503, "No administrator account is provisioned.")
-    return issue_token(user, request, response)
-
-
 def issue_token(user: User, request: Request, response: Response) -> AccessToken:
     now = datetime.now(UTC)
     response.headers["Cache-Control"] = "no-store"
