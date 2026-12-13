@@ -1,3 +1,4 @@
+import { TicketActions } from './DigitalTicket';
 import { Cover } from './Movies';
 import { Art, Dialog, Empty, Failure } from './Ui';
 import { useRef, useState } from 'react';
@@ -176,6 +177,7 @@ export function MyBookings({ token, onUnauthorized }: { token: string; onUnautho
                         Cancelled {eventTime.format(new Date(booking.cancelled_at))} IST
                       </p>
                     )}
+                    <TicketActions booking={booking} />
                     {canCancel &&
                       (confirming === booking.id ? (
                         <Dialog

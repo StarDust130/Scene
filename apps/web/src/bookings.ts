@@ -17,7 +17,14 @@ export type Booking = {
   expires_at?: string | null;
   cancellation_reason?: string | null;
   can_cancel: boolean;
-  event: { name: string; venue: string; city: string; starts_at: string; archived_at: string | null };
+  event: {
+    name: string;
+    category?: string;
+    venue: string;
+    city: string;
+    starts_at: string;
+    archived_at: string | null;
+  };
 };
 
 export type BookingPage = { items: Booking[]; total: number };

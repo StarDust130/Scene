@@ -1,3 +1,4 @@
+import { TicketActions } from './DigitalTicket';
 import { Auditorium, Summary } from './Auditorium';
 import { Cover } from './Movies';
 import { Art } from './Ui';
@@ -187,7 +188,8 @@ export function BookingPanel({
           <p className="text-sm text-white/70">
             Demo booking. No payment was taken and this is not valid for admission.
           </p>
-          <Link className="btn" to="/bookings">
+          <TicketActions booking={confirmation} />
+          <Link className="outlineBtn" to="/bookings">
             My Bookings
           </Link>
           <Link to="/">Continue exploring</Link>
