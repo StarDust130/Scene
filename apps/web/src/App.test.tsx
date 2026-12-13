@@ -92,6 +92,21 @@ test('explains how to try the demo when demo mode is enabled', async () => {
   expect(screen.getByText(/OTP: 000000/)).toBeVisible();
 });
 
+test('administrator sign-in opens the credential form without a shortcut token', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
+    if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+    return unexpectedRequest(url);
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Admin sign in' }));
+  expect(screen.getByRole('heading', { name: 'Administrator access' })).toBeVisible();
+  expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible();
+  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin-access'))).toBe(false);
+});
+
 test('registration explains password length and masks the password again on switching', async () => {
   vi.stubGlobal(
     'fetch',

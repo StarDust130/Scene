@@ -173,6 +173,10 @@ def test_admin_dependency_checks_current_database_role(
         assert client.get("/admin-check", headers=headers).json() == {"role": "admin"}
 
 
+def test_admin_shortcut_is_not_available(auth_client: TestClient) -> None:
+    assert auth_client.post("/api/auth/admin-access", json={}).status_code == 404
+
+
 def test_me_rejects_expired_and_wrongly_signed_tokens(
     app_factory: Callable[[], FastAPI], db_session: Session
 ) -> None:
