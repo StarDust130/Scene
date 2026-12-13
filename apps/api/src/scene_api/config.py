@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
     jwt_secret: SecretStr | None = None
+    omdb_api_key: SecretStr | None = None
+    omdb_daily_budget: int = Field(default=50, ge=0, le=500)
+    omdb_cache_days: int = Field(default=30, ge=0, le=365)
     demo_auth_enabled: bool = False
     demo_max_tickets_per_booking: int = Field(default=4, ge=1, le=1_000_000)
     demo_max_active_tickets_per_user: int = Field(default=8, ge=1, le=1_000_000)
