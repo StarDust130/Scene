@@ -2,6 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import App from './App';
+
+const emptyEventPage = { items: [], total: 0, limit: 12, offset: 0 };
+function unexpectedRequest(url: string): never {
+  throw new Error(`Unexpected mocked API request: ${url}`);
+}
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -15,7 +20,11 @@ test('the frontend foundation renders', () => {
 });
 
 test('offers an accessible password login form', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ enabled: false })));
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    if (input.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
+    if (input.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+    return unexpectedRequest(input);
+  }));
   render(<App />);
   expect(await screen.findByRole('textbox', { name: 'Email' })).toBeRequired();
   expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
@@ -23,7 +32,11 @@ test('offers an accessible password login form', async () => {
 });
 
 test('shows phone sign-in first when available and keeps email accessible', async () => {
-  const fetch = vi.fn().mockResolvedValue(Response.json({ enabled: true }));
+  const fetch = vi.fn(async (input: string) => {
+    if (input.endsWith('/api/auth/demo/status')) return Response.json({ enabled: true });
+    if (input.endsWith('/api/auth/phone/status')) return Response.json({ enabled: true });
+    return unexpectedRequest(input);
+  });
   vi.stubGlobal('fetch', fetch);
   render(<App />);
   expect(await screen.findByRole('heading', { name: 'Sign in with your phone' })).toBeVisible();
@@ -35,15 +48,18 @@ test('shows phone sign-in first when available and keeps email accessible', asyn
 
 test('sends and verifies a code without leaving Scene', async () => {
   const fetch = vi.fn(async (url: string) => {
-    if (url.endsWith('/phone/send')) {
+    if (url.endsWith('/api/auth/phone/send')) {
       return Response.json({ challenge_id: 'challenge', resend_after: 60 });
     }
-    if (url.endsWith('/phone/verify')) {
+    if (url.endsWith('/api/auth/phone/verify')) {
       const claims = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 60 }));
       return Response.json({ access_token: `test.${claims}.test` });
     }
-    if (url.endsWith('/me')) return Response.json({ id: 'demo', name: 'Scene guest', role: 'customer', email: null });
-    return Response.json({ enabled: true });
+    if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: true });
+    if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
+    if (url.endsWith('/api/auth/me')) return Response.json({ id: 'demo', name: 'Scene guest', role: 'customer', email: null });
+    if (url.includes('/api/events/search?')) return Response.json(emptyEventPage);
+    return unexpectedRequest(url);
   });
   vi.stubGlobal('fetch', fetch);
   render(<App />);
@@ -57,9 +73,11 @@ test('sends and verifies a code without leaving Scene', async () => {
 });
 
 test('explains how to try the demo when demo mode is enabled', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json({
-    enabled: url.endsWith('/demo/status'),
-  })));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: true });
+    if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+    return unexpectedRequest(url);
+  }));
   render(<App />);
   fireEvent.click(await screen.findByRole('button', { name: 'Try demo' }));
   expect(screen.getByText(/0000000000/)).toBeVisible();
