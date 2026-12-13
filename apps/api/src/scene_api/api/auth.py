@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..auth_limits import limit_authentication
 from ..db.session import get_db_session
 from ..db.user import User
 
@@ -40,7 +41,7 @@ class PublicUser(BaseModel):
     role: Literal["customer", "admin"]
 
 
-@router.post("/register", status_code=201)
+@router.post("/register", status_code=201, dependencies=[Depends(limit_authentication)])
 def register(payload: Registration, session: Database) -> PublicUser:
     user = User(
         name=payload.name,
@@ -78,7 +79,7 @@ def unauthorized() -> HTTPException:
     return HTTPException(401, "Authentication failed.", headers={"WWW-Authenticate": "Bearer"})
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(limit_authentication)])
 def login(
     payload: Credentials, request: Request, response: Response, session: Database
 ) -> AccessToken:

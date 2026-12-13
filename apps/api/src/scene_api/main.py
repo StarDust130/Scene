@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api.auth import router as auth_router
 from .api.health import router as health_router
+from .auth_limits import AuthenticationLimits
 from .config import Settings, get_settings
 from .db.engine import create_db_engine
 from .db.session import create_session_factory
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="Scene API", version="0.1.0", lifespan=lifespan)
     application.state.settings = app_settings
+    application.state.authentication_limits = AuthenticationLimits()
     secret = app_settings.jwt_secret
     application.state.jwt_key = (secret.get_secret_value() if secret else "") or token_urlsafe(48)
 
