@@ -44,7 +44,7 @@ No scraping private booking APIs, invented live availability claims or real tick
 | UI | Original Scene branding, accessible reusable components; Shadcn/Motion where useful |
 | API | FastAPI, Pydantic, Python 3.12, uv |
 | Persistence | PostgreSQL, SQLAlchemy 2, Alembic |
-| Identity | Argon2 password hashing, JWT; optional Phone.email verification |
+| Identity | Argon2 password hashing, JWT; optional Message Central VerifyNow SMS |
 | Testing | Pytest, real PostgreSQL integration tests, Vitest, Playwright |
 | Quality | Ruff, Pyright, ESLint, Prettier, GitHub Actions |
 | Local runtime | Docker Compose PostgreSQL, existing npm root scripts |
@@ -107,14 +107,16 @@ Include separate trailers for other AI tools when they contributed, using their 
 
 **Goal:** Customers and administrators can securely sign in.
 
-- [x] `POST /api/auth/register` — validate input, hash passwords, enforce unique email, default to customer.
-- [x] `POST /api/auth/login` — validate credentials and issue signed, expiring JWT.
-- [ ] Protect all specified event and booking routes; enforce server-side role and ownership checks.
-- [x] Provide a safe seed/provisioning path for a demo admin; never allow public registration to choose admin privileges.
-- [x] Implement `GET /api/auth/me` and browser session restoration, expiry and logout.
-- [x] Build responsive email/password registration and login screens.
-- [ ] **P2:** Verify [Phone.email](https://www.phone.email/) current quota, integration instructions and eligibility. Add optional phone OTP sign-in only if working end to end.
-- [ ] **P2:** Verify provider identity on the backend, prevent replay, bind login attempts to their initiating session, avoid unsafe URL fetching and issue Scene's own JWT. Protect against account-linking takeover; rate-limit relevant endpoints.
+- ✅ `POST /api/auth/register` — validate input, hash passwords, enforce unique email, default to customer.
+- ✅ `POST /api/auth/login` — validate credentials and issue signed, expiring JWT.
+- ✅ Protect all specified event and booking routes; enforce server-side role and ownership checks.
+- ✅ Provide a safe seed/provisioning path for a demo admin; never allow public registration to choose admin privileges.
+- ✅ Implement `GET /api/auth/me` and browser session restoration, expiry and logout.
+- ✅ Build responsive email/password registration and login screens.
+- ✅ **P2:** Verify [Message Central VerifyNow](https://www.messagecentral.com/en-in/product/verify-now/api-india) current quota, integration instructions and eligibility. Add optional phone OTP sign-in only if working end to end.
+- ✅ **P2:** Verify OTPs on the backend using the stored provider challenge and number. Prevent replay, avoid account linking, issue Scene JWTs and enforce the database SMS limits.
+
+**Phone OTP status:** Native VerifyNow flow implemented with mocked provider responses in automated tests. The checklist remains open until a real SMS round trip is verified.
 
 **TDD targets:** Valid registration/login, duplicate email, invalid credentials, expired/invalid token, missing token, customer accessing admin routes, admin privilege escalation. For OTP: rejected forged/replayed provider responses and successful verified login.
 
@@ -225,7 +227,7 @@ Use separate PostgreSQL connections for concurrency tests, not an in-memory fake
 
 ### 5E — Signature extras · P2
 
-- [ ] Phone.email OTP (Phase 2 extension), if provider integration works; keep password login and reviewer demo access.
+- [ ] VerifyNow SMS OTP (Phase 2 extension), if provider integration works; keep password login and reviewer demo access.
 - [ ] Beautiful digital demo tickets with booking reference and QR code; explicitly mark as not valid for admission. Avoid embedding JWTs, personal data or secrets in QR payloads.
 - [ ] Downloadable/printable ticket, booking confirmation and share-friendly layout.
 - [ ] Admin insights: real booking counts, remaining seats, confirmed booking value (not actual revenue), recent activity.

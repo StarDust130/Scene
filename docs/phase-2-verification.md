@@ -20,3 +20,11 @@ Additional tests cover already implemented behavior, including duplicate registr
 - The PostgreSQL suite exercised Alembic upgrade, downgrade and re-upgrade, rollback isolation, concurrent normalized registration and administrator provisioning.
 - The repository Playwright suite passed two tests. Its mobile session test mocks API responses.
 - Separately, Chromium completed registration, automatic sign-in, session restoration, customer admin denial and sign-out against live Uvicorn and a disposable migrated PostgreSQL schema at widths of 390 and 1440 pixels. Neither viewport had horizontal overflow.
+
+## VerifyNow and reviewer demo
+
+The native OTP verification test failed with 404 before the endpoint existed. The demo backend suite was observed RED with five failures before implementation because the demo endpoints were absent. The demo UI test failed because the **Try demo** button was absent. Subsequent commits group the verified changes by feature. These runs do not imply historical RED commits.
+
+The demo suite uses PostgreSQL and fails if any call reaches the SMS provider. VerifyNow provider responses and browser API calls are mocked in automated tests. The live SMS check remains pending.
+
+The final `npm run check` passed with 57 PostgreSQL-backed API tests and five web unit tests. All four Playwright tests passed. The existing Fast Refresh and TestClient deprecation warnings remain.

@@ -77,7 +77,9 @@ The API reads `apps/api/.env` (gitignored) and process environment variables. On
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
 | `JWT_SECRET` | In production | Signing key for access tokens. Generate it with `openssl rand -hex 32`. Development can use an ephemeral signing key. |
 | `OMDB_API_KEY` | No | Reserved for server-side OMDb movie metadata, posters, ratings and descriptions in the movie discovery phase. |
-| `PHONE_EMAIL_CLIENT_ID` | No | Reserved for optional phone verification. |
+| `DEMO_AUTH_ENABLED` | No | Defaults to `false`. Set to `true` to enable fresh, isolated reviewer sessions. |
+| `MESSAGE_CENTRAL_CUSTOMER_ID` | No | VerifyNow customer ID. Set along with the server-side auth token to enable SMS sign-in. |
+| `MESSAGE_CENTRAL_AUTH_TOKEN` | No | Current Message Central auth token for the configured customer. Keep it in the API environment. |
 
 Test mode requires an explicit `TEST_DATABASE_URL` with a database name ending in `_test`. Its database name must differ from the one in `DATABASE_URL`, and it cannot override the database name through the query string. Use a dedicated test database and role outside the bundled local Compose setup.
 
@@ -143,7 +145,25 @@ The command prompts for the password and rejects an existing email. Passwords ar
 
 The browser stores the bearer token in tab-scoped session storage to restore a session on refresh. Scripts running on the same origin can access it, so production hosting should enforce HTTPS and a restrictive content security policy. Signing out removes the token from the tab. A token copied before sign-out remains valid until expiry.
 
-Phone sign-in is disabled. The published Phone.email web flow supplies a JSON URL, but it does not document a way to verify the callback is bound to Scene's client and the initiating login attempt. [Phone.email web integration](https://www.phone.email/docs-sign-in-with-phone)
+### Try the reviewer demo
+
+1. Set `DEMO_AUTH_ENABLED=true` in `apps/api/.env`.
+2. From the repository root, run `docker compose up -d --wait db`, then `(cd apps/api && uv run alembic upgrade head)`, then `npm run dev`.
+3. Open `http://localhost:5173`, choose **Try demo**, and select **Enter demo**. The form supplies demo phone `0000000000` and OTP `000000`. No SMS or personal details are required.
+4. Confirm the account is labeled **Demo account**. Refresh to restore the session. Signing out and entering the demo again creates a separate account.
+
+Each demo login creates a fresh customer UUID. That account has no email, password, or verified phone and cannot be an administrator. Scene invalidates demo sessions when the running API has demo mode disabled. Restart after changing the environment flag. The demo uses the same customer authorization as a normal session.
+
+### Test VerifyNow SMS locally
+
+1. Set `MESSAGE_CENTRAL_CUSTOMER_ID` and `MESSAGE_CENTRAL_AUTH_TOKEN` in `apps/api/.env`. Use a current auth token for that customer. Ensure your VerifyNow account permits sending to the Indian number you control.
+2. From the repo root, run `docker compose up -d --wait db`, then `(cd apps/api && uv run alembic upgrade head)`, then `npm run dev`.
+3. Open `http://localhost:5173`. Enter a ten-digit Indian mobile number beside **+91** and select **Send SMS code** once. Enter the six-digit SMS code in Scene and select **Verify code**.
+4. Confirm **Verified phone account** appears. Refresh to check session restoration. **Use email instead** opens the password form.
+
+Scene reserves an SMS request in PostgreSQL before contacting the provider. The 60-second cooldown and caps of three sends per number and ten sends globally apply across API workers. Daily limits reset at midnight IST. A failed or unconfirmed provider send still counts against both limits because it may have been billed. Each challenge allows at most five verification attempts. The backend exchanges the code with VerifyNow and issues a Scene JWT only after the provider confirms the stored number and verification ID. [VerifyNow India API documentation](https://www.messagecentral.com/en-in/product/verify-now/api-india)
+
+Automated tests use provider test doubles and do not send SMS.
 
 ## Backend layout
 

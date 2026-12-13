@@ -22,6 +22,7 @@ This is a fresh Incubyte Event Ticket Booking System assessment. The original PD
 - Strictly validate integer quantities, event start times and prices. Store money as exact decimal values or integer minor units; preserve booking-time total. Use timezone-aware timestamps.
 - Never introduce secrets into code, browser bundles, logs, screenshots or prompts. Do not allow public registration to assign admin privileges.
 - Keep email/password login and JWT flows usable without external services. Phone OTP is an optional verified integration, not a substitute for required routes.
+- Keep reviewer demo authentication opt-in and disabled by default. Demo logins must create isolated customer identities, never use the SMS provider or look up real credentials, and receive access only to their own private data.
 - Run targeted tests during development and full quality checks before final submission.
 
 ## Product
