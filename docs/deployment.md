@@ -53,12 +53,12 @@ The release phase must finish before the web dyno starts. If the migration fails
 Optional seed and administrator steps, run once after the first successful release:
 
 ```bash
-heroku run --app <heroku-api-app> python -m scene_api.seed_events
-heroku run --app <heroku-api-app> python -m scene_api.cinema_import season
-heroku run --app <heroku-api-app> python -m scene_api.cinema_import generate
+heroku run --app <heroku-api-app> -- uv run python -m scene_api.seed_events
+heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import season
+heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import generate
 # Optional, only when OMDB_API_KEY is configured:
-heroku run --app <heroku-api-app> python -m scene_api.cinema_import omdb
-heroku run --app <heroku-api-app> python -m scene_api.provision_admin <admin-email> --name "Scene Admin"
+heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import omdb
+heroku run --app <heroku-api-app> -- uv run python -m scene_api.provision_admin <admin-email> --name "Scene Admin"
 ```
 
 The administrator command prompts for the password. Do not put the password in a command argument or commit it. Re-running the seeds is safe: `seed_events` inserts missing occurrences and `cinema_import generate` does not duplicate existing screenings.
