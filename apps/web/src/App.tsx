@@ -16,6 +16,7 @@ function AuthPage() {
   const [showDemo, setShowDemo] = useState(false);
   const [phone, setPhone] = useState('');
   const [challenge, setChallenge] = useState<string | null>(null);
+  const isDemoNumber = demoEnabled && phone === '0000000000';
   const [retryAt, setRetryAt] = useState(0);
   const [seconds, setSeconds] = useState(0);
 
@@ -88,6 +89,11 @@ function AuthPage() {
   async function submitPhone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!challenge) {
+      if (isDemoNumber) {
+        setMessage('');
+        setShowDemo(true);
+        return;
+      }
       await sendCode();
       return;
     }
@@ -204,11 +210,11 @@ function AuthPage() {
             ) : (
               <div className="grid grid-cols-[auto_1fr] items-end gap-3">
                 <span className="rounded-md border border-[#77776b] bg-[#22221c] p-3" aria-label="India country code">+91</span>
-                <label>Phone number<input name="number" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" required maxLength={10} value={phone} onChange={(event) => { setPhone(event.target.value); setRetryAt(0); setSeconds(0); }} disabled={busy} /></label>
+                <label>Phone number<input name="number" type="tel" inputMode="numeric" autoComplete="tel-national" pattern={demoEnabled ? '([6-9][0-9]{9}|0000000000)' : '[6-9][0-9]{9}'} required maxLength={10} value={phone} onChange={(event) => { setPhone(event.target.value); setRetryAt(0); setSeconds(0); }} disabled={busy} /></label>
               </div>
             )}
             <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] transition-opacity disabled:opacity-60" disabled={busy || (!challenge && seconds > 0)}>
-              {busy ? (challenge ? 'Verifying…' : 'Sending…') : challenge ? 'Verify code' : seconds ? `Send available in ${seconds}s` : 'Send SMS code'}
+              {busy ? (challenge ? 'Verifying…' : 'Sending…') : challenge ? 'Verify code' : seconds ? `Send available in ${seconds}s` : isDemoNumber ? 'Continue to demo' : 'Send SMS code'}
             </button>
             {challenge && <div className="flex flex-wrap gap-5 text-sm">
               <button type="button" className="underline disabled:opacity-60" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend in ${seconds}s` : 'Resend code'}</button>
