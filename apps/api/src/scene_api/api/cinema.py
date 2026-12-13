@@ -50,7 +50,22 @@ def browse(
     venues = select(Cinema)
     screens = select(Screen).join(Cinema)
     shows = (
-        select(Event, Screening, Screen.name)
+        select(
+            Event.id,
+            Event.name,
+            Event.city,
+            Event.venue,
+            Event.starts_at,
+            Event.ticket_price,
+            Event.available_seats,
+            Event.capacity,
+            Screening.screen_id,
+            Screening.duration,
+            Screening.movie_id,
+            Screening.language,
+            Screening.presentation,
+            Screen.name,
+        )
         .join(Screening, Screening.event_id == Event.id)
         .join(Screen, Screen.id == Screening.screen_id)
         .where(
@@ -83,23 +98,40 @@ def browse(
         "screens": jsonable_encoder(list(session.scalars(screens.order_by(Screen.name)))),
         "shows": [
             dict(
-                id=e.id,
-                name=e.name,
-                city=e.city,
-                venue=e.venue,
-                screen=name,
-                screen_id=s.screen_id,
-                duration=s.duration,
-                movie_id=s.movie_id,
-                language=s.language,
-                presentation=s.presentation,
-                starts_at=e.starts_at,
-                ticket_price=str(e.ticket_price),
-                available_seats=e.available_seats,
-                capacity=e.capacity,
-                reserved=reserved.get(e.id, 0) if user.role == "admin" and not discovery else None,
+                id=event_id,
+                name=name,
+                city=city,
+                venue=venue,
+                screen=screen,
+                screen_id=screen_id,
+                duration=duration,
+                movie_id=movie_id,
+                language=language,
+                presentation=presentation,
+                starts_at=starts_at,
+                ticket_price=str(ticket_price),
+                available_seats=available_seats,
+                capacity=capacity,
+                reserved=(
+                    reserved.get(event_id, 0) if user.role == "admin" and not discovery else None
+                ),
             )
-            for e, s, name in session.execute(shows)
+            for (
+                event_id,
+                name,
+                city,
+                venue,
+                starts_at,
+                ticket_price,
+                available_seats,
+                capacity,
+                screen_id,
+                duration,
+                movie_id,
+                language,
+                presentation,
+                screen,
+            ) in session.execute(shows)
         ],
     }
 
