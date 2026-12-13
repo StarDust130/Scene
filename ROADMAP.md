@@ -251,25 +251,35 @@ Seat selection stays local until atomic confirmation. Temporary holds and hold c
 
 ### Engineering verification
 
-- [ ] Run `npm run check`, `npm run test:api`, `npm run test:web`, `npm run build` and relevant Playwright tests using actual repository scripts.
-- [ ] Run migrations and seed on a fresh local database; verify setup from a clean checkout.
-- [ ] Run concurrency tests against PostgreSQL; verify business-rule coverage, authorization, price snapshots and rollback.
-- [ ] Run lint, type checks and production build; verify CI. Record failures/skips honestly.
-- [ ] Check responsive UI, accessibility basics, external API fallback, CORS, token expiry, secret handling and admin access.
-- [ ] Review Git log for genuine TDD history, meaningful commits and AI co-author trailers.
+- [x] Run `npm run check`, `npm run test:api`, `npm run test:web`, `npm run build` and relevant Playwright tests using actual repository scripts. Results: 153 API, 11 web, 20 mocked E2E, 10 live E2E; 90% API coverage.
+- [x] Run migrations and seed on a fresh local database; verify setup from a clean checkout. Detached worktree + disposable database; all 13 migrations, 1,023 events, 1,008 screenings and 82,992 seats; repeat seeds inserted zero rows.
+- [x] Run concurrency tests against PostgreSQL; verify business-rule coverage, authorization, price snapshots and rollback. 23 concurrency tests passed in three consecutive runs.
+- [x] Run lint, type checks and production build; verify CI. [GitHub Actions run 49129801596](https://github.com/StarDust130/Scene/actions/runs/49129801596) passed on `5cafe53`.
+- [x] Check responsive UI, accessibility basics, external API fallback, CORS, token expiry, secret handling and admin access. Production CORS preflight accepted only the configured origin; no real credentials found in history.
+- [x] Review Git log for genuine TDD history, meaningful commits and AI co-author trailers. Phase 1 lacks separate RED/GREEN commits and this is disclosed; later hardening records failing and passing commits.
 
 ### Deliverables
 
-- [ ] Fresh repository created after the assessment was received; preserve the original commit history.
-- [ ] `README.md`: project explanation, requirements, local setup, architecture, reviewer/demo instructions, screenshots, tests, limitations and **My AI Usage**.
-- [ ] `docs/test-report.md`: actual commands, passing/failing/skipped counts, coverage if measured, and known limitations. No fabricated statistics.
-- [ ] Actual screenshots in a documented path such as `docs/screenshots/`.
-- [ ] Complete AI session exports or share links under `prompts/`; verify completeness and permitted redactions before publishing.
-- [ ] Public GitHub repository or verified Git bundle; check that no secrets are present in history.
-- [ ] **Official bonus:** deploy frontend, backend and database if available; verify production login, booking, cancellation and admin access. Provide safe reviewer demo credentials or provisioning instructions, never production secrets. If deployment fails, keep local setup reliable and disclose the limitation.
-- [ ] Submit via the supplied Google Form before the deadline. Confirm the form reports successful submission.
+- [x] Fresh repository created after the assessment was received; preserve the original commit history.
+- [x] `README.md`: project explanation, requirements, local setup, architecture, reviewer/demo instructions, screenshots, tests, limitations and **My AI Usage**.
+- [x] `docs/test-report.md`: actual commands, passing/failing/skipped counts, coverage if measured, and known limitations. No fabricated statistics.
+- [x] Actual screenshots in `docs/screenshots/` with verified README paths.
+- [ ] Complete AI session exports or share links under `prompts/`; Codex and the current OpenCode session are exported. ChatGPT and any earlier standalone DeepSeek transcript still need a manual native export or full public share link.
+- [x] Public GitHub repository or verified Git bundle; check that no secrets are present in history. Full 107-commit scan found no real credentials.
+- [ ] **Official bonus:** deploy frontend, backend and database if available. Minimal Vercel, Heroku `Procfile` and Supabase instructions are prepared, but no live deployment was performed because owner accounts/approval are required. Production verification remains optional.
+- [ ] Submit via the supplied Google Form before the deadline. **Explicit owner approval is still required; the form was not submitted.**
 
 Optional: record a brief walkthrough showing customer booking, admin inventory, a concurrency test and the TDD commit history.
+
+### Phase 6 completion record
+
+| Item | Evidence |
+| --- | --- |
+| Application verification | [Test report](docs/test-report.md) |
+| CI | Run 49129801596, conclusion `success` |
+| Deployment assets | `vercel.json`, `apps/api/Procfile`, `apps/api/requirements.txt`, [deployment guide](docs/deployment.md) |
+| AI history | [prompts index](prompts/README.md) |
+| Remaining manual actions | ChatGPT/older DeepSeek export, optional live deployment, owner approval and assessment-form submission |
 
 ---
 
@@ -279,9 +289,11 @@ Optional: record a brief walkthrough showing customer booking, admin inventory, 
 | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Public | 2 |
 | POST | `/api/auth/login` | Public | 2 |
+| GET | `/api/auth/me` | Authenticated | 2 |
 | POST | `/api/events` | Admin | 3 |
 | GET | `/api/events` | Authenticated | 3 |
 | GET | `/api/events/search` | Authenticated | 3 |
+| GET | `/api/events/:id` | Authenticated | 3 |
 | PUT | `/api/events/:id` | Admin | 3 |
 | DELETE | `/api/events/:id` | Admin | 3 |
 | POST | `/api/events/:id/add-seats` | Admin | 3 |
