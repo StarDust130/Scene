@@ -1,17 +1,67 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
 import App from './App';
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
 
 test('the frontend foundation renders', () => {
   render(<App />);
   expect(screen.getByRole('heading', { name: 'scene.' })).toBeInTheDocument();
 });
 
-test('offers an accessible password login form', () => {
+test('offers an accessible password login form', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ enabled: false })));
   render(<App />);
-  expect(screen.getByRole('textbox', { name: 'Email' })).toBeRequired();
+  expect(await screen.findByRole('textbox', { name: 'Email' })).toBeRequired();
   expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+});
+
+test('shows phone sign-in first when available and keeps email accessible', async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({ enabled: true }));
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Sign in with your phone' })).toBeVisible();
+  expect(screen.getByLabelText('India country code')).toHaveTextContent('+91');
+  expect(screen.getByLabelText('Phone number')).toBeRequired();
+  fireEvent.click(screen.getByRole('button', { name: 'Use email instead' }));
+  expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible();
+});
+
+test('sends and verifies a code without leaving Scene', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/phone/send')) {
+      return Response.json({ challenge_id: 'challenge', resend_after: 60 });
+    }
+    if (url.endsWith('/phone/verify')) {
+      const claims = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 60 }));
+      return Response.json({ access_token: `test.${claims}.test` });
+    }
+    if (url.endsWith('/me')) return Response.json({ id: 'demo', name: 'Scene guest', role: 'customer', email: null });
+    return Response.json({ enabled: true });
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText('Phone number'), { target: { value: '9876543210' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send SMS code' }));
+  fireEvent.change(await screen.findByLabelText('Verification code'), { target: { value: '123456' } });
+  expect(screen.getByRole('button', { name: /Resend in/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+  expect(await screen.findByText('Welcome, Scene guest')).toBeVisible();
+  expect(window.location.pathname).toBe('/');
+});
+
+test('explains how to try the demo when demo mode is enabled', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json({
+    enabled: url.endsWith('/demo/status'),
+  })));
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Try demo' }));
+  expect(screen.getByText(/0000000000/)).toBeVisible();
+  expect(screen.getByText(/OTP: 000000/)).toBeVisible();
 });

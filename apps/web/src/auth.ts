@@ -1,7 +1,7 @@
-export type User = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+export type User = { id: string; name: string; email: string | null; role: 'customer' | 'admin' };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public retryAfter = 0) {
     super(message);
   }
 }
@@ -17,6 +17,6 @@ export async function authRequest<T>(path: string, body?: object, token?: string
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await response.json();
-  if (!response.ok) throw new ApiError(response.status, data.error?.message ?? 'Request failed.');
+  if (!response.ok) throw new ApiError(response.status, data.error?.message ?? 'Request failed.', Number(response.headers.get('Retry-After')) || 0);
   return data as T;
 }

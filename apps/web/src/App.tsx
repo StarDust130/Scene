@@ -3,7 +3,6 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ApiError, authRequest, type User } from './auth';
 
 const sessionKey = 'scene.session';
-
 function AuthPage() {
   const [token, setToken] = useState(() => sessionStorage.getItem(sessionKey));
   const [user, setUser] = useState<User | null>(null);
@@ -11,6 +10,75 @@ function AuthPage() {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [phoneEnabled, setPhoneEnabled] = useState<boolean | null>(null);
+  const [useEmail, setUseEmail] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [retryAt, setRetryAt] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    authRequest<{ enabled: boolean }>('phone/status').then(({ enabled }) => {
+      if (active) setPhoneEnabled(enabled);
+    }).catch(() => { if (active) setPhoneEnabled(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
+
+  async function sendCode() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await authRequest<{ challenge_id: string; resend_after: number }>(
+        'phone/send', { phone: '+91' + phone },
+      );
+      setChallenge(result.challenge_id);
+      setSeconds(result.resend_after);
+      setRetryAt(Date.now() + result.resend_after * 1000);
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : 'Could not send the code. Try again.');
+      if (error instanceof ApiError && error.retryAfter > 0) {
+        setSeconds(error.retryAfter);
+        setRetryAt(Date.now() + error.retryAfter * 1000);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPhone(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!challenge) {
+      await sendCode();
+      return;
+    }
+    const code = new FormData(event.currentTarget).get('code');
+    setBusy(true);
+    setMessage('');
+    try {
+      const session = await authRequest<{ access_token: string }>('phone/verify', {
+        challenge_id: challenge, code,
+      });
+      sessionStorage.setItem(sessionKey, session.access_token);
+      setToken(session.access_token);
+      setChallenge(null);
+      setPhone('');
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : 'Could not verify the code. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!token) return;
@@ -81,14 +149,35 @@ function AuthPage() {
           </nav>
           <Routes>
             <Route path="/admin" element={<p>{user.role === 'admin' ? 'Administrator account' : 'Administrator access is required.'}</p>} />
-            <Route path="*" element={<p>{user.email}</p>} />
+            <Route path="*" element={<p>{user.email ?? 'Verified phone account'}</p>} />
           </Routes>
           <button className="mt-8 self-start underline" onClick={() => {
             sessionStorage.removeItem(sessionKey);
             setToken(null);
             setUser(null);
           }}>Sign out</button>
-        </> : token ? <p role="status">Restoring your session…</p> : <>
+        </> : token ? <p role="status">Restoring your session…</p> : phoneEnabled === null ? <p role="status">Loading sign-in options…</p> : phoneEnabled && !useEmail ? <>
+          <h2 className="mb-2 text-3xl font-semibold">{challenge ? 'Enter your code' : 'Sign in with your phone'}</h2>
+          <p className="mb-7 text-[#c7c5b8]">{challenge ? `Enter the six-digit code sent to +91 ${phone}.` : 'We’ll send a one-time code to your Indian mobile number.'}</p>
+          <form className="grid gap-5" onSubmit={submitPhone}>
+            {challenge ? (
+              <label>Verification code<input name="code" key={challenge} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} /></label>
+            ) : (
+              <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+                <span className="rounded-md border border-[#77776b] bg-[#22221c] p-3" aria-label="India country code">+91</span>
+                <label>Phone number<input name="number" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" required maxLength={10} value={phone} onChange={(event) => { setPhone(event.target.value); setRetryAt(0); setSeconds(0); }} disabled={busy} /></label>
+              </div>
+            )}
+            <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] transition-opacity disabled:opacity-60" disabled={busy || (!challenge && seconds > 0)}>
+              {busy ? (challenge ? 'Verifying…' : 'Sending…') : challenge ? 'Verify code' : seconds ? `Send available in ${seconds}s` : 'Send SMS code'}
+            </button>
+            {challenge && <div className="flex flex-wrap gap-5 text-sm">
+              <button type="button" className="underline disabled:opacity-60" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend in ${seconds}s` : 'Resend code'}</button>
+              <button type="button" className="underline" disabled={busy} onClick={() => { setChallenge(null); setMessage(''); }}>Change number</button>
+            </div>}
+          </form>
+          <button className="mt-6 self-start underline" disabled={busy} onClick={() => { setUseEmail(true); setMessage(''); }}>Use email instead</button>
+        </> : <>
           <h2 className="mb-8 text-3xl font-semibold">{register ? 'Create an account' : 'Welcome back'}</h2>
           <form onSubmit={submit} className="grid gap-5">
             {register && <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>}
@@ -101,6 +190,7 @@ function AuthPage() {
             setRegister(!register);
             setMessage('');
           }}>{register ? 'Back to sign in' : 'Create an account'}</button>
+          {phoneEnabled && <button className="mt-4 self-start underline" disabled={busy} onClick={() => { setUseEmail(false); setMessage(''); }}>Use phone instead</button>}
         </>}
         {message && <p className="mt-5 text-[#ffb9a7]" role="alert">{message}</p>}
       </section>
