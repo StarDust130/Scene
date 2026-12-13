@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db.booking import Booking
@@ -30,6 +31,33 @@ def create_booking(
     event.available_seats -= tickets
     session.flush()
     session.add(booking)
+    session.flush()
+    session.commit()
+    return booking, event, now
+
+
+def cancel_booking(
+    session: Session, booking_id: UUID, user_id: UUID
+) -> tuple[Booking, Event, datetime]:
+    owned = (Booking.id == booking_id, Booking.user_id == user_id)
+    event_id = session.scalar(select(Booking.event_id).where(*owned))
+    if event_id is None:
+        raise HTTPException(404, "Booking not found.")
+    event = lock_event(session, event_id, include_archived=True)
+    booking = session.scalar(
+        select(Booking).where(*owned).with_for_update().execution_options(populate_existing=True)
+    )
+    if booking is None:
+        raise HTTPException(404, "Booking not found.")
+    if booking.status == "cancelled":
+        raise HTTPException(409, "This booking is already cancelled.")
+    now = database_now(session)
+    if event.starts_at <= now:
+        raise HTTPException(409, "This event has already started.")
+    event.available_seats += booking.tickets
+    session.flush()
+    booking.status = "cancelled"
+    booking.cancelled_at = now
     session.flush()
     session.commit()
     return booking, event, now

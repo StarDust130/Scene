@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
-from ..booking_service import create_booking
+from ..booking_service import cancel_booking, create_booking
 from ..db.booking import Booking, BookingStatus
 from ..db.event import Event
 from ..inventory import database_now
@@ -101,3 +101,8 @@ def history(
         limit=limit,
         offset=offset,
     )
+
+
+@router.post("/bookings/{booking_id}/cancel")
+def cancel(booking_id: UUID, user: AuthenticatedUser, session: Database) -> BookingView:
+    return BookingView.from_record(*cancel_booking(session, booking_id, user.id))
