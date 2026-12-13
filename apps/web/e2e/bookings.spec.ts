@@ -131,3 +131,13 @@ test('an ambiguous booking request keeps the same key after reload', async ({ pa
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
 });
+
+test('a replay of a cancelled reservation displays its actual status', async ({ page }) => {
+  await page.route('**/api/events/evt', route => route.fulfill({ json: event }));
+  await page.route('**/api/events/evt/book', route => route.fulfill({
+    status: 201, json: { ...booking, status: 'cancelled', can_cancel: false },
+  }));
+  await page.goto('/events/evt');
+  await page.getByRole('button', { name: 'Confirm demo booking' }).click();
+  await expect(page.getByRole('heading', { name: 'Booking already cancelled' })).toBeVisible();
+});
