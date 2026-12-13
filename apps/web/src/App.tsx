@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AdminEvents } from './AdminEvents';
 import { EventCatalogue, EventDetails } from './EventCatalogue';
@@ -133,6 +133,13 @@ function AuthPage() {
     return () => { active = false; };
   }, [token]);
 
+  const expireSession = useCallback(() => {
+    sessionStorage.removeItem(sessionKey);
+    setToken(null);
+    setUser(null);
+    setMessage('Your session expired. Sign in again.');
+  }, []);
+
   useEffect(() => {
     if (!token || !user) return;
     let expiry: number;
@@ -142,14 +149,9 @@ function AuthPage() {
     } catch {
       expiry = Date.now();
     }
-    const timeout = window.setTimeout(() => {
-      sessionStorage.removeItem(sessionKey);
-      setToken(null);
-      setUser(null);
-      setMessage('Your session expired. Sign in again.');
-    }, Math.max(0, expiry - Date.now()));
+    const timeout = window.setTimeout(expireSession, Math.max(0, expiry - Date.now()));
     return () => window.clearTimeout(timeout);
-  }, [token, user]);
+  }, [token, user, expireSession]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -189,7 +191,7 @@ function AuthPage() {
         <p className="mb-5 text-sm text-white/70">{user.is_demo ? 'Demo account' : user.email ?? 'Verified phone account'}</p>
         <Routes>
           <Route path="/admin" element={user.role === 'admin' ? <AdminEvents token={token} /> : <p>Administrator access is required.</p>} />
-          <Route path="/events/:id" element={<EventDetails token={token} />} />
+          <Route path="/events/:id" element={<EventDetails token={token} onUnauthorized={expireSession} />} />
           <Route path="/account" element={<h2 className="text-3xl font-bold">Your account</h2>} />
           <Route path="*" element={<EventCatalogue token={token} />} />
         </Routes>

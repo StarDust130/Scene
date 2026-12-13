@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from './auth';
+import { ApiError, apiRequest } from './auth';
 
 export const categories = ['movie', 'concert', 'comedy', 'sports', 'conference', 'theatre'] as const;
 
@@ -27,20 +27,25 @@ export const eventTime = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
 });
 
-export function useEventsResource<T>(path: string, token: string, version: number) {
+export function useEventsResource<T>(path: string, token: string, version: number, onUnauthorized?: () => void) {
   type Result = { data: T; error?: undefined } | { data?: undefined; error: string };
-  const [state, setState] = useState<{ path: string; version: number; result: Result }>();
+  const [state, setState] = useState<{ path: string; token: string; version: number; result: Result }>();
   useEffect(() => {
     let live = true;
     apiRequest<T>(path, token).then(
-      data => { if (live) setState({ path, version, result: { data } }); },
+      data => { if (live) setState({ path, token, version, result: { data } }); },
       (error: unknown) => {
-        if (live) setState({ path, version, result: {
+        if (!live) return;
+        if (onUnauthorized && error instanceof ApiError && error.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        setState({ path, token, version, result: {
           error: error instanceof Error ? error.message : 'Unable to load events.',
         } });
       },
     );
     return () => { live = false; };
-  }, [path, token, version]);
-  return state?.path === path && state.version === version ? state.result : undefined;
+  }, [path, token, version, onUnauthorized]);
+  return state?.path === path && state.token === token && state.version === version ? state.result : undefined;
 }

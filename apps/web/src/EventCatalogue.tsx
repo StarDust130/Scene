@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { BookingPanel } from './BookingPanel';
+import { useBookingClock } from './bookings';
 import { categories, eventTime, money, useEventsResource, type EventPage, type SceneEvent } from './events';
 
 export const action = 'rounded-lg bg-[#d8fa68] px-4 py-2 font-semibold text-[#171713] disabled:opacity-50';
@@ -63,6 +65,7 @@ function Availability({ event }: { event: SceneEvent }) {
 }
 
 export function EventCatalogue({ token }: { token: string }) {
+  const now = useBookingClock();
   const [filters, setFilters] = useState('');
   const [offset, setOffset] = useState(0);
   const [version, setVersion] = useState(0);
@@ -86,6 +89,9 @@ export function EventCatalogue({ token }: { token: string }) {
               <time dateTime={event.starts_at}>{eventTime.format(new Date(event.starts_at))} IST</time>
               <p>From {money.format(Number(event.ticket_price))}</p>
               <Availability event={event} />
+              {event.available_seats > 0 && Date.parse(event.starts_at) > now
+                ? <Link to={`/events/${event.id}`} className={`mt-2 w-fit ${action}`}>Book</Link>
+                : <button type="button" disabled className={`mt-2 w-fit ${action}`}>Book</button>}
             </div>
           </li>)}
         </ul>
@@ -106,10 +112,10 @@ export function Pagination({ offset, size, total, onPage }: {
   </nav>;
 }
 
-export function EventDetails({ token }: { token: string }) {
+export function EventDetails({ token, onUnauthorized }: { token: string; onUnauthorized: () => void }) {
   const { id } = useParams();
   const [version, setVersion] = useState(0);
-  const result = useEventsResource<SceneEvent>(`/events/${id}`, token, version);
+  const result = useEventsResource<SceneEvent>(`/events/${id}`, token, version, onUnauthorized);
   const event = result?.data;
   return <>
     <Link to="/" className="mb-4 inline-block underline">Back to events</Link>
@@ -125,5 +131,6 @@ export function EventDetails({ token }: { token: string }) {
       <p>{money.format(Number(event.ticket_price))} per ticket</p>
       <Availability event={event} />
     </article>}
+    <BookingPanel key={id} event={event} token={token} refresh={() => setVersion(current => current + 1)} onUnauthorized={onUnauthorized} />
   </>;
 }
