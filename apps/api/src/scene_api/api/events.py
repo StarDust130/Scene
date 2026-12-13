@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ..db.event import Event
+from ..inventory import lock_event
 from .auth import AuthenticatedUser, Database, require_admin
 from .event_schemas import (
     MAX_CAPACITY,
@@ -45,9 +46,9 @@ def values(payload: EventCreate | EventUpdate) -> dict[str, object]:
     }
 
 
-def find_event(session: Database, event_id: UUID, *, lock: bool = False) -> Event:
+def find_event(session: Database, event_id: UUID) -> Event:
     query = select(Event).where(Event.id == event_id, Event.archived_at.is_(None))
-    event = session.scalar(query.with_for_update() if lock else query)
+    event = session.scalar(query)
     if event is None:
         raise HTTPException(404, "Event not found.")
     return event
@@ -122,7 +123,7 @@ def create_event(payload: EventCreate, session: Database) -> EventView:
 
 @router.put("/{event_id}", dependencies=[Admin])
 def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> EventView:
-    event = find_event(session, event_id, lock=True)
+    event = lock_event(session, event_id)
     for field, value in values(payload).items():
         setattr(event, field, value)
     persist(session)
@@ -131,14 +132,14 @@ def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> Eve
 
 @router.delete("/{event_id}", status_code=204, dependencies=[Admin])
 def archive_event(event_id: UUID, session: Database) -> None:
-    event = find_event(session, event_id, lock=True)
+    event = lock_event(session, event_id)
     event.archived_at = datetime.now(UTC)
     persist(session)
 
 
 @router.post("/{event_id}/add-seats", dependencies=[Admin])
 def add_seats(event_id: UUID, payload: SeatAddition, session: Database) -> EventView:
-    event = find_event(session, event_id, lock=True)
+    event = lock_event(session, event_id)
     if event.capacity + payload.seats > MAX_CAPACITY:
         raise HTTPException(422, "Event capacity would exceed 1000000.")
     event.capacity += payload.seats
