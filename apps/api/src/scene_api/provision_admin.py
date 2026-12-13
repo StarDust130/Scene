@@ -1,6 +1,7 @@
 """Create a new administrator from a trusted terminal."""
 
 import argparse
+import sys
 from getpass import getpass
 
 from pydantic import ValidationError
@@ -17,10 +18,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Create a new Scene administrator.")
     parser.add_argument("email")
     parser.add_argument("--name", required=True)
+    parser.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="Read the password from the first line of standard input instead of prompting.",
+    )
     args = parser.parse_args()
-    password = getpass("Password: ")
-    if password != getpass("Confirm password: "):
-        parser.exit(1, "Passwords did not match.\n")
+    if args.password_stdin:
+        password = sys.stdin.readline().rstrip("\r\n")
+    else:
+        password = getpass("Password: ")
+        if password != getpass("Confirm password: "):
+            parser.exit(1, "Passwords did not match.\n")
     try:
         data = Registration(name=args.name, email=args.email, password=password)
     except ValidationError:
