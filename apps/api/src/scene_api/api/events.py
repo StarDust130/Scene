@@ -60,6 +60,24 @@ def page(session: Database, user: AuthenticatedUser, filters: Pagination) -> Eve
             raise HTTPException(403, "Administrator access is required.")
     else:
         query = query.where(Event.starts_at > datetime.now(UTC))
+    if isinstance(filters, EventSearch):
+        for column, value in (
+            (Event.name, filters.name),
+            (Event.venue, filters.venue),
+            (Event.city, filters.city),
+        ):
+            if value is not None:
+                query = query.where(func.lower(column).contains(value.lower(), autoescape=True))
+        if filters.category is not None:
+            query = query.where(Event.category == filters.category)
+        if filters.from_date is not None:
+            query = query.where(Event.starts_at >= filters.from_date)
+        if filters.to_date is not None:
+            query = query.where(Event.starts_at <= filters.to_date)
+        if filters.min_price is not None:
+            query = query.where(Event.ticket_price >= filters.min_price)
+        if filters.max_price is not None:
+            query = query.where(Event.ticket_price <= filters.max_price)
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = session.scalars(
         query.order_by(Event.starts_at, Event.code).offset(filters.offset).limit(filters.limit)
@@ -78,6 +96,20 @@ def list_events(
 ) -> EventPage:
     return page(session, user, filters)
 
+
+@router.get("/search")
+def search_events(
+    session: Database, user: AuthenticatedUser, filters: Annotated[EventSearch, Query()]
+) -> EventPage:
+    return page(session, user, filters)
+
+
+@router.get("/{event_id}")
+def event_details(event_id: UUID, session: Database, user: AuthenticatedUser) -> EventView:
+    event = find_event(session, event_id)
+    if user.role != "admin" and event.starts_at <= datetime.now(UTC):
+        raise HTTPException(404, "Event not found.")
+    return EventView.model_validate(event)
 
 
 @router.post("", status_code=201, dependencies=[Admin])
