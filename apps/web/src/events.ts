@@ -46,6 +46,8 @@ export const eventTime = new Intl.DateTimeFormat('en-IN', {
 
 type CachedResource = { savedAt: number; data: unknown };
 const resourceCache = new Map<string, CachedResource>();
+const catalogueKey = 'scene.catalogue.v2.';
+const catalogueLifetime = 5 * 60 * 1000;
 
 function cacheableResource(path: string) {
   return (
@@ -54,19 +56,35 @@ function cacheableResource(path: string) {
   );
 }
 
+function forgetResourceCache(path: string) {
+  resourceCache.delete(path);
+  try {
+    sessionStorage.removeItem(catalogueKey + path);
+  } catch {
+    // Storage may be unavailable in private browsing or tests.
+  }
+}
+
 function readResourceCache<T>(path: string) {
   if (!cacheableResource(path)) return undefined;
   let cached = resourceCache.get(path);
   if (!cached) {
     try {
-      const saved = sessionStorage.getItem('scene.catalogue.' + path);
+      const saved = sessionStorage.getItem(catalogueKey + path);
       if (saved) cached = JSON.parse(saved) as CachedResource;
     } catch {
       return undefined;
     }
   }
-  if (!cached || typeof cached.data === 'undefined' || !Number.isFinite(cached.savedAt))
+  if (
+    !cached ||
+    typeof cached.data === 'undefined' ||
+    !Number.isFinite(cached.savedAt) ||
+    Date.now() - cached.savedAt > catalogueLifetime
+  ) {
+    if (cached) forgetResourceCache(path);
     return undefined;
+  }
   resourceCache.set(path, cached);
   return cached.data as T;
 }
@@ -76,7 +94,7 @@ function saveResourceCache(path: string, data: unknown) {
   const cached = { savedAt: Date.now(), data };
   resourceCache.set(path, cached);
   try {
-    sessionStorage.setItem('scene.catalogue.' + path, JSON.stringify(cached));
+    sessionStorage.setItem(catalogueKey + path, JSON.stringify(cached));
   } catch {
     // The in-memory cache still speeds up navigation when storage is unavailable.
   }
