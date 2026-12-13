@@ -1,0 +1,22 @@
+export type User = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function authRequest<T>(path: string, body?: object, token?: string): Promise<T> {
+  const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+  const response = await fetch(`${base}/api/auth/${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new ApiError(response.status, data.error?.message ?? 'Request failed.');
+  return data as T;
+}
