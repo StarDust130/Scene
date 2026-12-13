@@ -144,3 +144,11 @@ test('never opens a protected route without an account identifier', async () => 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not restore your session.');
   expect(screen.queryByText('Your account')).toBeNull();
 });
+
+test('a saved session shows the branded loader while the profile is pending', () => {
+  sessionStorage.setItem('scene.session', 'pending-session');
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+  const { container } = render(<App />);
+  expect(screen.getByRole('status')).toHaveTextContent('Restoring your session');
+  expect(container.querySelector('.welcome')).toBeNull();
+});

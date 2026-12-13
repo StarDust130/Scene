@@ -234,6 +234,17 @@ function AuthPage() {
       />
     );
 
+  if (token) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-6">
+        <div className="grid justify-items-center gap-4 text-center">
+          <Brand />
+          <p className="note" role="status">Restoring your session…</p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="welcome">
       <header>
@@ -273,9 +284,7 @@ function AuthPage() {
                   ? 'Join Scene'
                   : 'Welcome to Scene'}
           </p>
-          {token ? (
-            <p role="status">Restoring your session…</p>
-          ) : showDemo ? (
+          {showDemo ? (
             <>
               <h2>Try Scene</h2>
               <p className="note">
@@ -514,7 +523,7 @@ function AuthPage() {
               )}
             </>
           )}
-          {!user && !token && !showDemo && demoEnabled && (
+          {!showDemo && demoEnabled && (
             <button
               className="alternative"
               disabled={busy}
@@ -527,7 +536,7 @@ function AuthPage() {
               <Ticket /> Try demo
             </button>
           )}
-          {!token && !staff && !showDemo && !challenge && (
+          {!staff && !showDemo && !challenge && (
             <button
               className="alternative"
               disabled={busy}
