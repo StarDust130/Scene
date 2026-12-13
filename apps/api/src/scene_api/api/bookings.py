@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
@@ -72,9 +72,15 @@ class HistoryPage(BaseModel):
 
 @router.post("/events/{event_id}/book", status_code=201)
 def book(
-    event_id: UUID, payload: BookingRequest, user: AuthenticatedUser, session: Database
+    event_id: UUID,
+    payload: BookingRequest,
+    user: AuthenticatedUser,
+    session: Database,
+    idempotency_key: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,128}$")] = None,
 ) -> BookingView:
-    return BookingView.from_record(*create_booking(session, event_id, user.id, payload.tickets))
+    return BookingView.from_record(
+        *create_booking(session, event_id, user.id, payload.tickets, idempotency_key)
+    )
 
 
 @router.get("/bookings/me")

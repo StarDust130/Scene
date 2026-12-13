@@ -7,12 +7,29 @@ from sqlalchemy.orm import Session
 
 from .db.booking import Booking
 from .db.event import Event
+from .db.user import User
 from .inventory import database_now, lock_event
 
 
 def create_booking(
-    session: Session, event_id: UUID, user_id: UUID, tickets: int
+    session: Session, event_id: UUID, user_id: UUID, tickets: int, key: str | None = None
 ) -> tuple[Booking, Event, datetime]:
+    if key is not None:
+        session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
+        original = session.scalar(
+            select(Booking)
+            .where(
+                Booking.user_id == user_id,
+                Booking.idempotency_key == key,
+            )
+            .execution_options(populate_existing=True)
+        )
+        if original is not None:
+            if original.event_id != event_id or original.tickets != tickets:
+                raise HTTPException(409, "This booking key was used for a different request.")
+            event = session.get_one(Event, original.event_id)
+            return original, event, database_now(session)
+
     event = lock_event(session, event_id)
     now = database_now(session)
     if event.starts_at <= now:
@@ -21,6 +38,7 @@ def create_booking(
         raise HTTPException(409, "There are not enough seats available.")
     booking = Booking(
         user_id=user_id,
+        idempotency_key=key,
         event_id=event.id,
         tickets=tickets,
         unit_price=event.ticket_price,

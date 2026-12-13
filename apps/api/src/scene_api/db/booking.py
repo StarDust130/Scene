@@ -3,7 +3,15 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -22,6 +30,7 @@ class Booking(Base):
             "(status = 'cancelled' AND cancelled_at IS NOT NULL AND cancelled_at >= booked_at)",
             name="ck_bookings_status_time",
         ),
+        UniqueConstraint("user_id", "idempotency_key", name="uq_bookings_user_key"),
         Index("ix_bookings_user_history", "user_id", "booked_at", "id"),
         Index("ix_bookings_event_status", "event_id", "status"),
     )
@@ -29,6 +38,7 @@ class Booking(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     event_id: Mapped[UUID] = mapped_column(ForeignKey("events.id", ondelete="RESTRICT"))
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
     tickets: Mapped[int]
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     total_price: Mapped[Decimal] = mapped_column(Numeric(16, 2))
