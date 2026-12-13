@@ -134,3 +134,14 @@ def archive_event(event_id: UUID, session: Database) -> None:
     event = find_event(session, event_id, lock=True)
     event.archived_at = datetime.now(UTC)
     persist(session)
+
+
+@router.post("/{event_id}/add-seats", dependencies=[Admin])
+def add_seats(event_id: UUID, payload: SeatAddition, session: Database) -> EventView:
+    event = find_event(session, event_id, lock=True)
+    if event.capacity + payload.seats > MAX_CAPACITY:
+        raise HTTPException(422, "Event capacity would exceed 1000000.")
+    event.capacity += payload.seats
+    event.available_seats += payload.seats
+    persist(session)
+    return EventView.model_validate(event)
