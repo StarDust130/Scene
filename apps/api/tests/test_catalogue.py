@@ -65,6 +65,22 @@ def test_generation_resumes_after_interrupted_screen(cinema: BookingApi, monkeyp
         assert generator.generate(session) == 0
 
 
+def test_generation_stops_at_the_deadline(cinema: BookingApi):
+    from sqlalchemy.orm import Session
+
+    from scene_api import catalogue as generator
+
+    assert admin(cinema, "fixtures").is_success
+    with cinema.engine.connect() as connection:
+        before = connection.scalar(text("SELECT count(*) FROM screenings"))
+    with Session(cinema.engine) as session:
+        created = generator.generate(session, deadline=datetime.now(UTC) - timedelta(seconds=1))
+    with cinema.engine.connect() as connection:
+        after = connection.scalar(text("SELECT count(*) FROM screenings"))
+    assert created == 0
+    assert after == before
+
+
 def test_offline_schedule_and_permissions(cinema: BookingApi):
     a = cinema
     assert a.client.post("/api/cinema/fixtures", headers=a.headers[0]).status_code == 403

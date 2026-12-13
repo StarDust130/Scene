@@ -282,7 +282,7 @@ def community(session: Session, now: datetime, local: bool = False):
             )
 
 
-def generate(session: Session) -> int:
+def generate(session: Session, deadline: datetime | None = None) -> int:
     serialize(session)
     now = database_now(session).astimezone(IST)
     current = list(
@@ -294,7 +294,7 @@ def generate(session: Session) -> int:
         )
     )
     if current:
-        return generate_city(session, now, current)
+        return generate_city(session, now, current, deadline)
     movies = session.scalars(select(Movie).order_by(Movie.id).limit(30)).all()
     screens = session.scalars(
         select(Screen)
@@ -307,6 +307,8 @@ def generate(session: Session) -> int:
         conflict("Import movies and cinemas first.")
     count = 0
     for index, screen in enumerate(screens):
+        if deadline is not None and datetime.now(UTC) >= deadline:
+            break
         serialize(session)
         taken = set(
             session.scalars(
@@ -324,7 +326,11 @@ def generate(session: Session) -> int:
             )
         ]
         for day in range(8):
+            if deadline is not None and datetime.now(UTC) >= deadline:
+                break
             for slot, hour in enumerate([10, 15, 20]):
+                if deadline is not None and datetime.now(UTC) >= deadline:
+                    break
                 start = now.replace(hour=hour, minute=0, second=0, microsecond=0) + timedelta(
                     days=day
                 )
@@ -447,7 +453,12 @@ def season(session: Session):
     session.commit()
 
 
-def generate_city(session: Session, now: datetime, movies: list[Movie]):
+def generate_city(
+    session: Session,
+    now: datetime,
+    movies: list[Movie],
+    deadline: datetime | None = None,
+):
     screens = session.scalars(
         select(Screen)
         .join(Cinema)
@@ -459,6 +470,8 @@ def generate_city(session: Session, now: datetime, movies: list[Movie]):
         conflict("Import Bengaluru cinemas first.")
     count = 0
     for i, screen in enumerate(screens):
+        if deadline is not None and datetime.now(UTC) >= deadline:
+            break
         serialize(session)
         taken = set(
             session.scalars(
@@ -476,7 +489,11 @@ def generate_city(session: Session, now: datetime, movies: list[Movie]):
             )
         ]
         for day in range(8):
+            if deadline is not None and datetime.now(UTC) >= deadline:
+                break
             for slot, hour in enumerate([9, 13, 18, 22]):
+                if deadline is not None and datetime.now(UTC) >= deadline:
+                    break
                 start = now.replace(
                     hour=hour, minute=30 * (slot % 2), second=0, microsecond=0
                 ) + timedelta(days=day)
