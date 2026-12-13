@@ -295,3 +295,44 @@ def test_seed_renews_catalogue_without_touching_previous_occurrences(db_session)
         )
         == 6
     )
+
+
+def test_concurrent_seed_inserts_each_occurrence_once(db_engine: Engine) -> None:
+    from threading import Barrier
+
+    from sqlalchemy.orm import Session
+
+    from scene_api.seed_events import seed
+
+    time = datetime(2090, 12, 31, 18, 31, tzinfo=UTC)
+    start = Barrier(2, timeout=5)
+
+    def run() -> int:
+        with Session(db_engine) as session:
+            start.wait()
+            return seed(session, now=time)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.submit(run), pool.submit(run)
+            assert sorted([first.result(timeout=10), second.result(timeout=10)]) == [0, 6]
+        with db_engine.connect() as conn:
+            assert (
+                conn.scalar(
+                    text("SELECT count(*) FROM events WHERE starts_at >= :time"), {"time": time}
+                )
+                == 6
+            )
+            assert (
+                conn.scalar(
+                    text(
+                        "SELECT count(*) FROM events WHERE starts_at >= :time "
+                        "AND EXTRACT(hour FROM starts_at AT TIME ZONE 'Asia/Kolkata') = 19"
+                    ),
+                    {"time": time},
+                )
+                == 6
+            )
+    finally:
+        with db_engine.begin() as conn:
+            conn.execute(text("DELETE FROM events WHERE starts_at >= :time"), {"time": time})

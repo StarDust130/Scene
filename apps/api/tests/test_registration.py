@@ -299,3 +299,32 @@ def test_independent_api_instances_share_failed_login_budget(
             )
     assert rejected.status_code == 429
     assert int(rejected.headers["Retry-After"]) > 0
+
+
+def test_concurrent_shared_auth_throttle_and_cleanup(
+    db_engine: Engine, test_settings: Settings
+) -> None:
+    from scene_api.auth_limits import cleanup
+
+    settings = test_settings.model_copy(
+        update={
+            "test_database_url": db_engine.url.render_as_string(hide_password=False),
+        }
+    )
+    credentials = {"email": "global-race@example.com", "password": "bad"}
+    with TestClient(create_app(settings)) as one, TestClient(create_app(settings)) as two:
+        barrier = Barrier(12, timeout=5)
+
+        def attempt(i: int) -> int:
+            barrier.wait()
+            client = one if i % 2 else two
+            return client.post("/api/auth/login", json=credentials).status_code
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            statuses = list(pool.map(attempt, range(12)))
+    assert sorted(statuses) == [401] * 10 + [429] * 2
+    with db_engine.begin() as connection:
+        connection.execute(text('UPDATE auth_limits SET "window" = 0'))
+    with Session(db_engine) as session:
+        assert cleanup(session) >= 2
+        assert cleanup(session) == 0

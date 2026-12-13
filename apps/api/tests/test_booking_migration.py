@@ -21,7 +21,7 @@ def test_downgrade_rechecks_history_after_waiting_for_a_writer(test_settings: Se
                 }
             )
         )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0007_bookings")
         engine = create_engine(url)
         customer, event, booking = uuid4(), uuid4(), uuid4()
         try:

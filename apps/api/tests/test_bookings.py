@@ -644,7 +644,8 @@ def test_demo_accounts_share_a_percentage_budget_and_expire(booking_api: Booking
     with api.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE users SET is_demo=true, email=NULL, password_hash=NULL WHERE role='customer'"
+                "UPDATE users SET is_demo=true, email=NULL, password_hash=NULL "
+                "WHERE role='customer'"
             )
         )
     from typing import cast
@@ -658,7 +659,8 @@ def test_demo_accounts_share_a_percentage_budget_and_expire(booking_api: Booking
     with api.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE bookings SET expires_at = clock_timestamp() - interval '1 second' WHERE id = :id"
+                "UPDATE bookings SET expires_at = clock_timestamp() - interval '1 second' "
+                "WHERE id = :id"
             ),
             {"id": first["id"]},
         )
@@ -666,3 +668,125 @@ def test_demo_accounts_share_a_percentage_budget_and_expire(booking_api: Booking
     assert api.inventory() == (20, 9)
     assert api.history().json()["items"][0]["cancellation_reason"] == "demo_expired"
     assert api.cancel(first["id"]).status_code == 409
+
+
+def test_concurrency_demo_cleanup_and_booking_restore_once(booking_api: BookingApi) -> None:
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    from scene_api.demo_inventory import cleanup
+
+    api = booking_api
+    cast(FastAPI, api.client.app).state.settings.demo_auth_enabled = True
+    api.change("capacity = 25, available_seats = 23")
+    with api.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET is_demo=true, email=NULL, password_hash=NULL WHERE id=:id"),
+            {"id": api.user},
+        )
+    demo = create(api, 4)
+    assert api.book(5).status_code == 409
+    assert api.book(2, account=1).status_code == 201
+    with api.engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE bookings SET expires_at = clock_timestamp() - interval '1 second' "
+                "WHERE id=:id"
+            ),
+            {"id": demo["id"]},
+        )
+
+    def sweep():
+        with Session(api.engine) as session:
+            return cleanup(session)
+
+    booked, first, second, cancelled = race(
+        lambda: api.book(3, account=1), sweep, sweep, lambda: api.cancel(demo["id"])
+    )
+    assert booked.status_code == 201
+    assert cancelled.status_code in (200, 409)
+    assert first + second <= 4
+    assert sweep() == 0
+    rows = api.rows()
+    assert [row.status for row in rows] == ["cancelled", "confirmed", "confirmed"]
+    assert rows[0].cancellation_reason == "demo_expired"
+    assert_balanced(api, 25, 2)
+
+
+def test_concurrency_demo_user_budget_across_events(booking_api: BookingApi) -> None:
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    api = booking_api
+    settings = cast(FastAPI, api.client.app).state.settings
+    settings.demo_auth_enabled = True
+    settings.demo_max_active_tickets_per_user = 4
+    other = uuid4()
+    api.change("capacity=25, available_seats=23")
+    with api.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET is_demo=true, email=NULL, password_hash=NULL WHERE id=:id"),
+            {"id": api.user},
+        )
+        conn.execute(
+            text("""
+            INSERT INTO events (id, code, name, description, venue, city, category, starts_at,
+                                ticket_price, capacity, available_seats)
+            SELECT :other, :code, name, description, venue, city, category, starts_at,
+                   ticket_price, capacity, available_seats FROM events WHERE id=:id
+        """),
+            {"other": other, "code": other.hex.upper(), "id": api.event},
+        )
+    try:
+        results = race(
+            lambda: api.book(4),
+            lambda: api.client.post(
+                f"/api/events/{other}/book",
+                json={"tickets": 4},
+                headers=api.headers[0],
+            ),
+        )
+        assert sorted(response.status_code for response in results) == [201, 409]
+        with api.engine.connect() as conn:
+            assert (
+                conn.scalar(
+                    text("SELECT sum(tickets) FROM bookings WHERE user_id=:id"), {"id": api.user}
+                )
+                == 4
+            )
+    finally:
+        with api.engine.begin() as conn:
+            conn.execute(text("DELETE FROM bookings WHERE event_id=:id"), {"id": other})
+            conn.execute(text("DELETE FROM events WHERE id=:id"), {"id": other})
+
+
+def test_expiration_rolls_back_when_inventory_write_fails(booking_api: BookingApi) -> None:
+    from sqlalchemy.exc import DBAPIError
+
+    from scene_api.demo_inventory import cleanup
+
+    api = booking_api
+    booking = create(api, 2)
+    with api.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET is_demo=true, email=NULL, password_hash=NULL WHERE id=:id"),
+            {"id": api.user},
+        )
+        conn.execute(
+            text("UPDATE bookings SET expires_at=clock_timestamp() WHERE id=:id"),
+            {"id": booking["id"]},
+        )
+        force_failure(conn, "events", "UPDATE")
+    try:
+        with Session(api.engine) as session, pytest.raises(DBAPIError):
+            cleanup(session)
+        assert api.inventory() == (12, 8)
+        assert api.rows()[0].status == "confirmed"
+    finally:
+        with api.engine.begin() as conn:
+            conn.execute(text("DROP FUNCTION booking_fixture_failure() CASCADE"))
+    with Session(api.engine) as session:
+        assert cleanup(session) == 2
+    assert api.inventory() == (12, 10)
