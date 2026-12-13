@@ -4,50 +4,164 @@ Your city. Your people. Your scene.
 
 A demo entertainment booking application for the Incubyte software craftsmanship assessment. Actual movie/venue metadata is planned; demo screening schedules, seating, pricing and ticket reservations will not represent live cinema inventory or real sales.
 
-**Status:** initial infrastructure scaffold only. No booking or authentication features are implemented yet.
+**Status:** Phase 1 backend foundation is complete. The API loads validated settings, manages a PostgreSQL engine and request-scoped sessions, applies Alembic migrations, exposes health/readiness endpoints, and returns consistent errors with request IDs and structured logs. Authentication, events and bookings are not implemented yet.
 
 ## Prerequisites
+
 - Node.js 24 LTS (or 22.12+), npm, Git, uv, Docker with Compose.
+- A running PostgreSQL container (provided by `compose.yaml`).
 
 ## First-time setup
+
 ```bash
 bash setup.sh
+docker compose up -d --wait db
 npm run check
 ```
+
 This initializes a new Git repository if none exists, installs frontend packages, syncs Python dependencies and creates local env files. Review and commit the generated `package-lock.json` and `apps/api/uv.lock`. It does not create commits.
+
+The PostgreSQL container creates the `scene` development database and the `scene_test` test database on first initialization. If an older Docker volume already exists without `scene_test`, create it once:
+
+```bash
+docker compose exec -T db psql -U scene -d scene -c 'CREATE DATABASE scene_test;'
+```
+
+## Local development
 
 ```bash
 docker compose up -d db
 npm run dev
 ```
-Frontend: http://localhost:5173 · API docs: http://localhost:8000/docs
 
-Local database is exposed only on loopback port 5433. Local-only credentials are documented in the env example. `scene_test` is created at first database initialization. Never use these credentials in deployment. The API does not yet load environment settings or connect to the database; add that in the next TDD cycle.
+- Frontend: http://localhost:5173
+- API docs: http://localhost:8000/docs
+- Liveness: http://localhost:8000/api/health
+- Database readiness: http://localhost:8000/api/health/ready
+
+The local database is exposed only on loopback port 5433. Local-only credentials are documented in the env example. Never use these credentials in deployment.
+
+## API foundation
+
+| Method | Path | Behaviour |
+| --- | --- | --- |
+| GET | `/api/health` | Process liveness; does not touch the database. |
+| GET | `/api/health/ready` | Executes `SELECT 1` against PostgreSQL; returns `503` if unavailable. |
+
+Every response includes an `X-Request-ID` header. A safe incoming value is preserved; otherwise the API generates one. Request-scoped structured logs include that ID, the method, route template, status and duration. When running Uvicorn directly, use `--no-access-log` to keep its access logger from recording raw URLs and query strings.
+
+Errors use one shape:
+
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "Not Found"
+  },
+  "request_id": "7b63a2c6bc4c47a5b0da445853ae2ae5"
+}
+```
+
+Validation errors add a `details` array. Unexpected errors return a generic message and never expose internal exception text to clients.
+
+## Configuration
+
+The API reads `apps/api/.env` (gitignored) and process environment variables. Only `.env.example` is committed.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `APP_ENV` | No | `development` (default), `test` or `production`. |
+| `DATABASE_URL` | Outside test | Development/production SQLAlchemy URL using `postgresql+psycopg`. |
+| `TEST_DATABASE_URL` | In test | Dedicated test database; its name must end with `_test`. |
+| `CORS_ORIGINS` | No | JSON list, for example `["http://localhost:5173"]`. |
+| `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
+| `JWT_SECRET` | In production | Secret for Phase 2 tokens; startup rejects a blank value in production. |
+| `OMDB_API_KEY` | No | Reserved for server-side OMDb movie metadata, posters, ratings and descriptions in the movie discovery phase. |
+| `PHONE_EMAIL_CLIENT_ID` | No | Reserved for optional phone OTP; not used in Phase 1. |
+
+Test mode requires an explicit `TEST_DATABASE_URL` with a database name ending in `_test`. Its database name must differ from the one in `DATABASE_URL`, and it cannot override the database name through the query string. Use a dedicated test database and role outside the bundled local Compose setup.
+
+Movie discovery is planned to use OMDb with deterministic local fixtures when the key or service is unavailable. Cinema showtimes, pricing and seat layouts will be clearly labelled as simulated. Bookings and inventory will use PostgreSQL.
+
+## Database and migrations
+
+Alembic lives in `apps/api`. The baseline revision (`0001_baseline`) creates only `alembic_version`; business tables arrive with their features.
+
+```bash
+cd apps/api
+uv run alembic upgrade head
+uv run alembic current
+uv run alembic history
+uv run alembic downgrade base   # only when intentionally resetting a local schema
+```
+
+`APP_ENV=test` selects `TEST_DATABASE_URL`, so migrations can be applied to the test database explicitly:
+
+```bash
+cd apps/api
+APP_ENV=test uv run alembic upgrade head
+```
+
+To destroy local database data and reinitialize both databases:
+
+```bash
+docker compose down -v
+docker compose up -d db
+```
 
 ## Quality checks
+
 ```bash
 npm run check
 npm run test:api
 npm run test:web
 npm run build
 ```
+
+The API database tests use real PostgreSQL. Each run creates a uniquely named schema in the dedicated test database, applies Alembic migrations within it, and removes that schema on teardown. The `db_session` fixture wraps each test in a transaction and rolls it back after the test, including work committed through that fixture. The readiness tests make real connections separately.
+
 Optional browser smoke test:
+
 ```bash
 cd apps/web
 npx playwright install chromium
 npm run test:e2e
 ```
-After setup, GitHub Actions checks both applications. Do not claim test results until the commands actually run. CI runs unit/smoke checks and provides PostgreSQL for future integration tests; Playwright can be added to CI after the booking flow exists.
 
-Optional Shadcn UI initialization (run from `apps/web`): `npx shadcn@latest init`. Tailwind and the `@/` alias are preconfigured. Review generated changes before committing.
+## Backend layout
+
+```text
+apps/api/
+  alembic.ini
+  migrations/                 Alembic environment and revisions
+  src/scene_api/
+    main.py                   App factory, lifespan, middleware/router wiring
+    config.py                 Typed Pydantic settings and safety validation
+    api/health.py             Liveness and database readiness
+    db/base.py                SQLAlchemy declarative base
+    db/engine.py              PostgreSQL engine creation
+    db/session.py             Session factory and request dependency
+    errors.py                 Consistent error responses
+    logging.py                Structlog configuration
+    middleware.py             Request IDs and request logs
+  tests/                      Real PostgreSQL integration tests
+```
+
+Callers own transaction boundaries: the session dependency rolls back on exceptions and always closes the session, but write services must commit explicitly. Future booking work will use PostgreSQL transactions and row-level locking.
 
 ## Documentation
+
 - [Assessment checklist](docs/requirements.md)
 - [Architecture and development order](docs/architecture.md)
 - [AI and TDD working rules](AGENTS.md)
+- [Development roadmap](ROADMAP.md)
 
 ## Screenshots and test report
-Add actual screenshots and a final test report after implementing the project. No fabricated results.
+
+Add actual screenshots and the final test report after implementing the product. No fabricated results.
 
 ## My AI Usage
-ChatGPT generated this initial scaffold and assisted with planning. Complete this section after development to describe all AI tools actually used, how much code they generated, how the implementation was reviewed and tested, and what was learned. Store complete original assessment-related AI history in `prompts/` or provide full share links. Do not claim manual implementation or review that did not occur.
+
+ChatGPT generated the initial scaffold and assisted with planning. OpenCode with DeepSeek V4.1 Flash implemented the Phase 1 backend foundation. The original implementation reported a test-first workflow. No separate RED or GREEN commits were recorded for Phase 1. The local history was later organized by feature and does not represent the original development sequence.
+
+Codex reviewed Phase 1 and reproduced defects in database isolation, credential handling and error responses. It added failing regression checks before the fixes, then ran the checks again against PostgreSQL. The review was performed in the working tree without commits. Before submission, store complete original assessment conversations in `prompts/` or provide full public share links.

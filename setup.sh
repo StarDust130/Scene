@@ -17,4 +17,4 @@ uv python install 3.12
 (cd apps/api && if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi)
 [ -f apps/api/.env ] || cp apps/api/.env.example apps/api/.env
 [ -f apps/web/.env ] || cp apps/web/.env.example apps/web/.env
-printf '\nSetup complete. Run npm run check, then docker compose up -d db and npm run dev.\n'
+printf '\nSetup complete. Run docker compose up -d --wait db, then npm run check and npm run dev.\n'

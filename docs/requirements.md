@@ -29,7 +29,7 @@ Source: [Incubyte Event Ticket Booking System assessment](https://drive.google.c
 - [ ] Clear errors, meaningful tests, real red-green-refactor commits, clean code
 
 ## Optional extras (after required features)
-- [ ] Movie metadata import with attribution and deterministic fixtures
+- [ ] OMDb movie metadata, posters, ratings and descriptions with attribution and deterministic fixtures
 - [ ] City-based cinema browsing with attributed venue data
 - [ ] Clearly labelled simulated showtimes and seat maps; consistent shared inventory with quantity API
 - [ ] QR demo ticket, OTP, accessible responsive UI, deployment
