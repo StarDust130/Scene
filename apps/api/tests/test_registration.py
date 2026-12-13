@@ -274,3 +274,26 @@ def test_provisioning_creates_an_admin_without_replacing_existing_user(
     finally:
         with db_engine.begin() as connection:
             connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
+
+
+def test_independent_api_instances_share_failed_login_budget(
+    db_engine: Engine, test_settings
+) -> None:
+    settings = test_settings.model_copy(
+        update={
+            "test_database_url": db_engine.url.render_as_string(hide_password=False),
+        }
+    )
+    credentials = {"email": "shared-limit@example.com", "password": "wrong"}
+    with TestClient(create_app(settings), client=("shared-limit", 50000)) as first:
+        with TestClient(create_app(settings), client=("shared-limit", 50001)) as second:
+            for _ in range(5):
+                assert first.post("/api/auth/login", json=credentials).status_code == 401
+                assert second.post("/api/auth/login", json=credentials).status_code == 401
+            rejected = second.post(
+                "/api/auth/login",
+                json=credentials,
+                headers={"X-Forwarded-For": "198.51.100.1"},
+            )
+    assert rejected.status_code == 429
+    assert int(rejected.headers["Retry-After"]) > 0
