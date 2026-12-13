@@ -65,7 +65,7 @@ export function MyBookings({ token, onUnauthorized }: {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-xl font-bold">{booking.event.name}</h3>
               <p className={booking.status === 'confirmed' ? 'text-[#d8fa68]' : 'text-white/65'}>
-                {booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}
+                {booking.status === 'confirmed' ? 'Confirmed' : booking.cancellation_reason === 'demo_expired' ? 'Cancelled · Demo expired' : 'Cancelled'}
               </p>
             </div>
             <p>{booking.event.venue}, {booking.event.city} · {upcoming ? 'Upcoming' : 'Past event'}{booking.event.archived_at && ' · Archived'}</p>

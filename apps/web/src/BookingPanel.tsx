@@ -4,10 +4,11 @@ import { ApiError, apiRequest } from './auth';
 import { bookingPrice, useBookingClock, type Booking } from './bookings';
 import type { SceneEvent } from './events';
 
-export function BookingPanel({ event, eventId, userId, token, refresh, onUnauthorized }: {
+export function BookingPanel({ event, eventId, userId, demo, token, refresh, onUnauthorized }: {
   event?: SceneEvent;
   eventId: string;
   userId: string;
+  demo?: boolean;
   token: string;
   refresh: () => void;
   onUnauthorized: () => void;
@@ -63,16 +64,19 @@ export function BookingPanel({ event, eventId, userId, token, refresh, onUnautho
   if (!event && !confirmation && !error && !pending) return null;
   return <section className="mt-6 grid gap-4 rounded-2xl border border-white/15 bg-white/5 p-5 sm:p-6">
     {confirmation && <div role="status" className="grid gap-2 break-words">
-      <h3 className="text-xl font-bold text-[#d8fa68]">Booking confirmed</h3>
+      <h3 className="text-xl font-bold text-[#d8fa68]">{confirmation.status === 'cancelled' ? 'Booking already cancelled' : 'Booking confirmed'}</h3>
       <p>{confirmation.event.name}</p>
       <p>{confirmation.tickets} {confirmation.tickets === 1 ? 'ticket' : 'tickets'} · {bookingPrice(confirmation.total_price)} final total</p>
       <p className="text-sm text-white/70">Booking reference <span className="block font-mono">{confirmation.id}</span></p>
+      {confirmation.expires_at && confirmation.status === 'confirmed' &&
+        <p>Expires {new Date(confirmation.expires_at).toLocaleString()} if the event has not started.</p>}
       <p className="text-sm text-white/70">Demo booking. No payment was taken and this is not valid for admission.</p>
       <Link className="w-fit underline" to="/bookings">My Bookings</Link>
     </div>}
     {error && <p role="alert" className="text-[#ffb9a7]">{error}</p>}
     {(event || pending) && <form onSubmit={submit} className="grid gap-3">
       <h3 className="text-xl font-bold">Reserve tickets</h3>
+      {demo && <p className="text-sm text-white/70">Reviewer accounts have limited, temporary reservations to keep seats available for other customers.</p>}
       {pending && <p>Retry the pending reservation for {pending.tickets} tickets.</p>}
       {!pending && event && <>
       {hasStarted && <p>This event has already started.</p>}

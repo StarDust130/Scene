@@ -112,7 +112,7 @@ export function Pagination({ offset, size, total, onPage }: {
   </nav>;
 }
 
-export function EventDetails({ token, userId, onUnauthorized }: { token: string; userId: string; onUnauthorized: () => void }) {
+export function EventDetails({ token, userId, demo, onUnauthorized }: { token: string; userId: string; demo?: boolean; onUnauthorized: () => void }) {
   const { id } = useParams();
   const [version, setVersion] = useState(0);
   const result = useEventsResource<SceneEvent>(`/events/${id}`, token, version, onUnauthorized);
@@ -131,6 +131,6 @@ export function EventDetails({ token, userId, onUnauthorized }: { token: string;
       <p>{money.format(Number(event.ticket_price))} per ticket</p>
       <Availability event={event} />
     </article>}
-    <BookingPanel key={`${userId}:${id}`} eventId={id ?? ''} userId={userId} event={event} token={token} refresh={() => setVersion(current => current + 1)} onUnauthorized={onUnauthorized} />
+    <BookingPanel key={`${userId}:${id}`} eventId={id ?? ''} userId={userId} demo={demo} event={event} token={token} refresh={() => setVersion(current => current + 1)} onUnauthorized={onUnauthorized} />
   </>;
 }

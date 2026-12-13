@@ -10,6 +10,8 @@ export type Booking = {
   status: 'confirmed' | 'cancelled';
   booked_at: string;
   cancelled_at: string | null;
+  expires_at?: string | null;
+  cancellation_reason?: string | null;
   can_cancel: boolean;
   event: { name: string; venue: string; city: string; starts_at: string; archived_at: string | null };
 };
