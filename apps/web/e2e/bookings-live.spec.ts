@@ -476,9 +476,37 @@ test('two customers, seat conflicts, revised price, replay and exact release', a
     expect(result.items[0]).toMatchObject({ seat_labels: ['A2'], total_price: '299.33' });
     await expect(other.getByText(/Seats · A2/)).toBeVisible();
     await review(other, 'ticket', sizes);
+    const downloadEvent = other.waitForEvent('download');
+    await other.getByRole('button', { name: 'Download ticket' }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toMatch(/^scene-.*\.pdf$/);
+    if (process.env.SCENE_REVIEW) await download.saveAs(process.env.SCENE_REVIEW + '/ticket.pdf');
+    await other.getByRole('button', { name: 'View ticket' }).click();
+    const ticket = other.getByRole('dialog', { name: 'Digital ticket' });
+    await expect(ticket).toContainText('₹299.33');
+    await expect(ticket).toContainText('A2');
+    await expect(ticket.getByRole('img', { name: /QR code/ })).toBeVisible();
+    await other.evaluate(() => {
+      window.print = () => {
+        document.title = 'Print requested';
+      };
+    });
+    await ticket.getByRole('button', { name: 'Print ticket' }).click();
+    await expect(other).toHaveTitle('Print requested');
+    if (process.env.SCENE_REVIEW)
+      await other.pdf({ path: process.env.SCENE_REVIEW + '/ticket-print.pdf' });
+    await review(other, 'digital-ticket', [390, 1440]);
+    await ticket.getByRole('button', { name: 'Close' }).click();
+
     await other.getByText('Cancel booking').click();
     await other.getByText('Confirm cancellation').click();
     await expect(other.getByText('Cancelled', { exact: true })).toBeVisible();
+    await other.getByRole('button', { name: 'View ticket' }).click();
+    await expect(ticket.locator('article')).toHaveAttribute('data-status', 'cancelled');
+    await expect(ticket).toContainText('Not valid for admission');
+    await review(other, 'cancelled-ticket', [390, 1440]);
+    await ticket.getByRole('button', { name: 'Close' }).click();
+
     await expect(other.getByText(/A2/)).toBeVisible();
     await other.goto(path);
     await expect(seat(other, 1)).toBeDisabled();
@@ -510,6 +538,10 @@ test('season, administrator access and Bengaluru discovery', async ({ page, requ
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await expect(page.getByText('Active cinemas')).toBeVisible();
+  await expect(page.getByText('Confirmed reservation value')).toBeVisible();
+  await page.getByLabel('Booking period').selectOption('7');
+  await expect(page.getByText('Active cinemas')).toBeVisible();
+  await review(page, 'analytics', [390, 1440]);
   await review(page, 'operations', sizes);
   const login = await request.post(api + '/auth/login', {
     data: { email: 'booking-admin@example.com', password },
