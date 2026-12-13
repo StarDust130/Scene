@@ -1,12 +1,17 @@
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import UUID
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
+from scene_api.config import Settings
 from scene_api.db.session import get_db_session
+from scene_api.main import create_app
 
 
 def test_register_persists_a_customer_in_postgresql(
@@ -35,3 +40,237 @@ def test_register_persists_a_customer_in_postgresql(
         text("SELECT name, email, role FROM users WHERE id = :id"), {"id": user_id}
     ).one()
     assert tuple(user) == ("Scene Customer", "customer@example.com", "customer")
+
+
+def test_password_login_recovers_the_registered_identity(
+    app_factory: Callable[[], FastAPI], db_session: Session
+) -> None:
+    application = app_factory()
+
+    def isolated_session() -> Iterator[Session]:
+        yield db_session
+
+    application.dependency_overrides[get_db_session] = isolated_session
+    credentials = {"email": "login@example.com", "password": "a-long-demo-passphrase"}
+    with TestClient(application) as client:
+        created = client.post("/api/auth/register", json={"name": "Login", **credentials})
+        assert created.status_code == 201
+        login = client.post("/api/auth/login", json=credentials)
+        assert login.status_code == 200, login.text
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        assert client.get("/api/auth/me", headers=headers).json() == created.json()
+        assert client.get("/api/auth/me").status_code == 401
+        assert (
+            client.post("/api/auth/login", json={**credentials, "password": "wrong"}).status_code
+            == 401
+        )
+
+
+def test_password_login_limits_repeated_attempts(
+    app_factory: Callable[[], FastAPI], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("scene_api.auth_limits.monotonic", lambda: 120)
+    application = app_factory()
+
+    def isolated_session() -> Iterator[Session]:
+        yield db_session
+
+    application.dependency_overrides[get_db_session] = isolated_session
+    credentials = {"email": "missing@example.com", "password": "wrong"}
+    with TestClient(application) as client:
+        for _ in range(10):
+            assert client.post("/api/auth/login", json=credentials).status_code == 401
+        response = client.post("/api/auth/login", json=credentials)
+    assert response.status_code == 429, response.text
+
+
+@pytest.fixture
+def auth_client(app_factory: Callable[[], FastAPI], db_session: Session) -> Iterator[TestClient]:
+    application = app_factory()
+
+    def isolated_session() -> Iterator[Session]:
+        yield db_session
+
+    application.dependency_overrides[get_db_session] = isolated_session
+    with TestClient(application) as client:
+        yield client
+
+
+def test_registration_normalizes_email_and_hashes_password(
+    auth_client: TestClient, db_session: Session
+) -> None:
+    credentials = {
+        "name": "Customer",
+        "email": "MiXeD@example.com",
+        "password": "demo-passphrase-1",
+    }
+    response = auth_client.post("/api/auth/register", json=credentials)
+    assert response.status_code == 201
+    assert set(response.json()) == {"name", "email", "id", "role"}
+    assert response.json()["email"] == "mixed@example.com"
+    password_hash = db_session.scalar(text("SELECT password_hash FROM users"))
+    assert isinstance(password_hash, str) and password_hash.startswith("$argon2id$")
+    assert credentials["password"] not in password_hash
+    duplicate = auth_client.post("/api/auth/register", json=credentials)
+    assert duplicate.status_code == 409
+    assert db_session.scalar(text("SELECT count(*) FROM users")) == 1
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [{"role": "admin"}, {"email": "invalid"}, {"name": " "}, {"password": "short"}],
+)
+def test_registration_rejects_invalid_input(
+    auth_client: TestClient, invalid: dict[str, str]
+) -> None:
+    data = {"name": "Customer", "email": "customer@example.com", "password": "demo-passphrase-1"}
+    response = auth_client.post("/api/auth/register", json=data | invalid)
+    assert response.status_code == 422
+    assert data["password"] not in response.text
+
+
+def test_me_rejects_malformed_tokens(auth_client: TestClient) -> None:
+    assert (
+        auth_client.get("/api/auth/me", headers={"Authorization": "Bearer invalid"}).status_code
+        == 401
+    )
+
+
+def test_admin_dependency_checks_current_database_role(
+    app_factory: Callable[[], FastAPI], db_session: Session
+) -> None:
+    from typing import Annotated
+
+    from fastapi import Depends
+
+    from scene_api.api.auth import require_admin
+    from scene_api.db.user import User
+
+    application = app_factory()
+
+    def isolated_session() -> Iterator[Session]:
+        yield db_session
+
+    @application.get("/admin-check")
+    def admin_check(admin: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
+        return {"role": admin.role}
+
+    application.dependency_overrides[get_db_session] = isolated_session
+    credentials = {"email": "role@example.com", "password": "demo-passphrase-1"}
+    with TestClient(application) as client:
+        assert (
+            client.post("/api/auth/register", json={"name": "Role", **credentials}).status_code
+            == 201
+        )
+        login = client.post("/api/auth/login", json=credentials)
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        assert client.get("/admin-check", headers=headers).status_code == 403
+        db_session.execute(text("UPDATE users SET role = 'admin' WHERE email = 'role@example.com'"))
+        db_session.commit()
+        db_session.expire_all()
+        assert client.get("/admin-check", headers=headers).json() == {"role": "admin"}
+
+
+def test_me_rejects_expired_and_wrongly_signed_tokens(
+    app_factory: Callable[[], FastAPI], db_session: Session
+) -> None:
+    from datetime import UTC, datetime, timedelta
+    from secrets import token_urlsafe
+
+    import jwt
+
+    application = app_factory()
+
+    def isolated_session() -> Iterator[Session]:
+        yield db_session
+
+    application.dependency_overrides[get_db_session] = isolated_session
+    with TestClient(application) as client:
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "name": "JWT",
+                "email": "jwt@example.com",
+                "password": "demo-passphrase-1",
+            },
+        )
+        now = datetime.now(UTC)
+        claims = {
+            "sub": response.json()["id"],
+            "iat": now - timedelta(hours=1),
+            "iss": "scene",
+            "aud": "scene-api",
+        }
+        for expiry, key in [
+            (now - timedelta(minutes=1), application.state.jwt_key),
+            (now + timedelta(minutes=1), token_urlsafe(48)),
+        ]:
+            token = jwt.encode({**claims, "exp": expiry}, key, algorithm="HS256")
+            assert (
+                client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
+                == 401
+            )
+
+
+def test_concurrent_registration_has_one_winner(db_engine: Engine, test_settings: Settings) -> None:
+    url = db_engine.url.render_as_string(hide_password=False)
+    application = create_app(test_settings.model_copy(update={"test_database_url": url}))
+    barrier = Barrier(2)
+    email = "race@example.com"
+    with TestClient(application) as client:
+
+        def register(email_address: str) -> int:
+            barrier.wait(timeout=5)
+            return client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Concurrent",
+                    "email": email_address,
+                    "password": "demo-passphrase-1",
+                },
+            ).status_code
+
+        try:
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                statuses = list(workers.map(register, [email, email.upper()]))
+            assert sorted(statuses) == [201, 409]
+            with db_engine.connect() as connection:
+                assert (
+                    connection.scalar(
+                        text("SELECT count(*) FROM users WHERE email = :email"), {"email": email}
+                    )
+                    == 1
+                )
+        finally:
+            with db_engine.begin() as connection:
+                connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
+
+
+def test_provisioning_creates_an_admin_without_replacing_existing_user(
+    test_settings: Settings, db_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scene_api import provision_admin
+
+    settings = test_settings.model_copy(
+        update={"test_database_url": db_engine.url.render_as_string(hide_password=False)}
+    )
+    email = "provisioned@example.com"
+    monkeypatch.setattr("sys.argv", ["provision_admin", email, "--name", "Scene Admin"])
+    monkeypatch.setattr(provision_admin, "get_settings", lambda: settings)
+    monkeypatch.setattr(provision_admin, "getpass", lambda _: "demo-passphrase-1")
+    try:
+        provision_admin.main()
+        with pytest.raises(SystemExit, match="1"):
+            provision_admin.main()
+        with db_engine.connect() as connection:
+            roles = (
+                connection.execute(
+                    text("SELECT role FROM users WHERE email = :email"), {"email": email}
+                )
+                .scalars()
+                .all()
+            )
+            assert roles == ["admin"]
+    finally:
+        with db_engine.begin() as connection:
+            connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
