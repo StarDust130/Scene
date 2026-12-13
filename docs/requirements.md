@@ -18,14 +18,14 @@ Source: [Incubyte Event Ticket Booking System assessment](https://drive.google.c
 | GET | /api/bookings/me | Authenticated |
 | POST | /api/bookings/:id/cancel | Booking owner |
 
-- [ ] Persistent database, JWT registration and login
-- [ ] Events: unique ID/code, name, venue, category, datetime, ticket price, available seats
-- [ ] Upcoming events and search by name, venue, category, date range, price range
-- [ ] Reject duplicate codes on create/update
-- [ ] Book strictly positive integer quantities, no overbooking or past events; rejected requests leave inventory unchanged
-- [ ] Persist booking user, event, ticket count, booking-time total price, booking datetime and confirmed/cancelled status
-- [ ] Only owner can cancel before event starts; restore inventory exactly once
-- [ ] React + Tailwind forms, event list, filters, quantity booking, disabled unavailable booking, My Bookings, cancellation, admin forms and add-seats UI
+- [x] Persistent database, JWT registration and login
+- [x] Events: unique ID/code, name, venue, category, datetime, ticket price, available seats
+- [x] Upcoming events and search by name, venue, category, date range, price range
+- [x] Reject duplicate codes on create/update
+- [x] Book strictly positive integer quantities, no overbooking or past events; rejected requests leave inventory unchanged
+- [x] Persist booking user, event, ticket count, booking-time total price, booking datetime and confirmed/cancelled status
+- [x] Only owner can cancel before event starts; restore inventory exactly once
+- [x] React + Tailwind forms, event list, filters, quantity booking, disabled unavailable booking, My Bookings, cancellation, admin forms and add-seats UI
 - [ ] Clear errors, meaningful tests, real red-green-refactor commits, clean code
 
 ## Optional extras (after required features)

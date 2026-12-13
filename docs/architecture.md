@@ -30,3 +30,7 @@ Use database uniqueness constraints and transactions. Test real competing Postgr
 7. Final test report, screenshots, AI history, deployment and submission.
 
 The Phase 1 foundation is implemented: configuration, PostgreSQL sessions, migrations, logging, errors, request IDs, health/readiness and real PostgreSQL test fixtures. The email/password authentication API and web forms sit on this foundation.
+
+## Hardening
+
+Authentication counters use independent, short PostgreSQL transactions. Keyed booking and demo quota checks take the user row with `FOR NO KEY UPDATE` before the event row. The weaker user lock is compatible with foreign-key key-share locks from ordinary booking inserts. Event mutations and cleanup never acquire a user row lock after locking the event. Key lookup uses the stored event and ticket count as the request fingerprint. Demo expiry and cancellation share the event lock and preserve booking history. See the [hardening report](phase-0-4-hardening.md).

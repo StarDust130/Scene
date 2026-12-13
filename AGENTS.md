@@ -4,11 +4,12 @@ This is a fresh Incubyte Event Ticket Booking System assessment. The original PD
 
 ## Mandatory workflow
 - Make small, atomic, feature-specific commits throughout development. Keep each commit focused on one observable behaviour or supporting change. Commit each stage as it happens and never batch an entire phase into one commit.
-- From Phase 2 onward, follow genuine Red-Green-Refactor for every meaningful feature during implementation. Use descriptive Conventional Commits.
+- For new feature work, follow genuine Red-Green-Refactor for every meaningful feature during implementation. Use descriptive Conventional Commits.
   1. RED — Write and run the tests, verify the expected failure, and commit before implementation. Example commit: `test(auth): define user registration behaviour`. Show the RED result and pause unless the user authorizes autonomous cycles.
   2. GREEN — Implement the behaviour, run the tests, verify they pass, and commit. Example commit: `feat(auth): implement user registration`.
   3. REFACTOR — Improve the implementation where needed, rerun the tests, verify they pass, and commit the refactor. Example commit: `refactor(auth): simplify registration service`.
 - Repeat the cycle for the next behaviour, such as `test(auth): define invalid credentials behaviour` followed by `feat(auth): implement credential validation`.
+- For the Phase 0–4 hardening task, the owner authorized autonomous local RED and GREEN commits without intermediate approval. Record each observed result. Earlier commits preserve the history as it occurred.
 - Never fabricate Git history or test results. Never weaken tests to make them pass.
 - Include accurate `Co-authored-by` trailers for every AI tool that contributed to a commit. Every Codex-assisted commit must contain exactly `Co-authored-by: Codex <noreply@openai.com>` as its Codex trailer. For OpenCode with DeepSeek, use `Co-authored-by: OpenCode with DeepSeek <deepseek@ai.invalid>`. Never use the generic `AI@users.noreply.github.com` address in a co-author trailer. Do not commit without user authorization.
 - Preserve all original assessment-related AI sessions in `prompts/` or complete public share links. Redact only permitted credentials, personal information and local paths. No summaries or rewritten transcripts. Never copy unrelated sessions or secret files.

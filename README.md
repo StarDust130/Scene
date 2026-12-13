@@ -16,10 +16,11 @@ A demo entertainment booking application for the Incubyte software craftsmanship
 ```bash
 bash setup.sh
 docker compose up -d --wait db
-npm run check
+(cd apps/api && uv run alembic upgrade head && uv run python -m scene_api.seed_events)
+npm run dev
 ```
 
-This initializes a new Git repository if none exists, installs frontend packages, syncs Python dependencies and creates local env files. Review and commit the generated `package-lock.json` and `apps/api/uv.lock`. It does not create commits.
+This initializes a new Git repository if none exists, installs frontend packages, syncs Python dependencies and creates local env files. The supplied lockfiles pin the dependency versions. Local environment files are ignored by Git.
 
 The PostgreSQL container creates the `scene` development database and the `scene_test` test database on first initialization. If an older Docker volume already exists without `scene_test`, create it once:
 
@@ -141,7 +142,7 @@ cd apps/api
 uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin"
 ```
 
-The command prompts for the password and rejects an existing email. Passwords are hashed with Argon2id. Local login and registration limits apply per process and client. A multi-worker deployment needs a shared rate limit at the ingress.
+The command prompts for the password and rejects an existing email. Passwords are hashed with Argon2id. Authentication limits use the shared PostgreSQL counters described below.
 
 The browser stores the bearer token in tab-scoped session storage to restore a session on refresh. Scripts running on the same origin can access it, so production hosting should enforce HTTPS and a restrictive content security policy. Signing out removes the token from the tab. A token copied before sign-out remains valid until expiry.
 
@@ -175,7 +176,7 @@ docker compose up -d --wait db
 npm run dev
 ```
 
-Open `http://localhost:5173`, sign in as a customer or use **Try demo**, then browse **Discover**. Filter by name, venue, city, category, date or price. Open an event to see its description, scheduled time and availability. The seed inserts missing event codes without resetting inventory, overwriting edits or reviving archived events. The sample events and venues are fictional. A second run on the same catalogue inserts zero rows.
+Open `http://localhost:5173`, sign in as a customer or use **Try demo**, then browse **Discover**. Filter by name, venue, city, category, date or price. Open an event to see its description, scheduled time and availability. The seed computes the next weekly occurrence per category in IST and uses its local date in the event code. Rerun the same command to refresh the next seven days. The seed inserts missing event codes without resetting inventory, overwriting edits or reviving archived events. The sample events and venues are fictional. Repeated runs for the same occurrences insert zero rows.
 
 To try event management, provision a local administrator with `(cd apps/api && uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin")`, sign in using email/password, then open **Admin**. Create an event with a new code and future start time, edit it, add seats, and confirm an archive. Reload to verify persistence.
 
@@ -210,9 +211,19 @@ npm run dev
 | `GET /api/bookings/me` | Authenticated. Returns the caller's confirmed and cancelled bookings, newest first, with event details. Supports `limit` and `offset`. |
 | `POST /api/bookings/{id}/cancel` | Owner only. Returns the cancelled booking and restores inventory when the event has yet to start. |
 
-Each accepted booking request creates a distinct reservation. If the network fails after submitting, check **My Bookings** before retrying. Reservations are for demonstration and confer no admission rights.
+API requests may supply `Idempotency-Key` with 1 to 128 letters, digits, hyphens or underscores. The same user, key, event and quantity return the original reservation, including its current cancelled status. A different event or quantity conflicts. Keys are retained with booking history. Requests without a key create distinct reservations. The web client keeps a pending key and quantity in tab storage under the user and event IDs and offers **Retry booking** after an uncertain response. Reservations are for demonstration and confer no admission rights.
 
 Run the real browser booking suite with `SCENE_BOOKING_E2E=1 npm run test:e2e -w @scene/web`. It starts its own API and web servers and uses a disposable schema in the configured PostgreSQL test database. [Phase 4 verification](docs/phase-4-verification.md)
+
+## Maintenance
+
+Demo accounts can reserve four tickets per request and eight active tickets per account by default. All demo accounts share an event budget of the smaller of 20 tickets and 20% of capacity, rounded down. A demo reservation must leave at least one seat available. Normal customer bookings have no demo quota or expiry. The environment example lists the overrides.
+
+Demo reservations expire after 30 minutes by default. Booking writes reclaim expired seats for their event, and a scheduled maintenance run should also execute `(cd apps/api && uv run python -m scene_api.demo_inventory)` every minute. Cleanup keeps the original record and price and skips events that have started.
+
+Authentication counters use PostgreSQL fixed one-minute windows, shared by all API workers. Limits are ten attempts per client and route, ten failed or successful password attempts per normalized account, and 120 admitted requests per minute globally. Counters use digests and commit independently of authentication outcomes. Schedule `(cd apps/api && uv run python -m scene_api.auth_limits)` every minute to remove old windows. Configure Uvicorn to trust forwarded headers only from the actual proxy addresses, and configure the proxy to replace untrusted client forwarding headers. Without a stable configured JWT secret, development JWTs work only in the process that issued them. Set a shared `JWT_SECRET` before using multiple workers.
+
+The project owner manually verified Message Central SMS delivery and successful OTP sign-in. Automated provider checks use mocks and send no SMS.
 
 ## Backend layout
 

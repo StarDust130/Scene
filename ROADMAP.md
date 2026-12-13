@@ -116,7 +116,7 @@ Include separate trailers for other AI tools when they contributed, using their 
 - ✅ **P2:** Verify [Message Central VerifyNow](https://www.messagecentral.com/en-in/product/verify-now/api-india) current quota, integration instructions and eligibility. Add optional phone OTP sign-in only if working end to end.
 - ✅ **P2:** Verify OTPs on the backend using the stored provider challenge and number. Prevent replay, avoid account linking, issue Scene JWTs and enforce the database SMS limits.
 
-**Phone OTP status:** Native VerifyNow flow implemented with mocked provider responses in automated tests. The checklist remains open until a real SMS round trip is verified.
+**Phone OTP status:** Native VerifyNow flow implemented with mocked provider responses in automated tests. The project owner manually verified real SMS delivery and successful OTP sign-in.
 
 **TDD targets:** Valid registration/login, duplicate email, invalid credentials, expired/invalid token, missing token, customer accessing admin routes, admin privilege escalation. For OTP: rejected forged/replayed provider responses and successful verified login.
 
@@ -181,6 +181,8 @@ Use separate PostgreSQL connections for concurrency tests, not an in-memory fake
 **Exit gate:** All four booking/inventory routes work (including add-seats from Phase 3); the exact required API contract remains intact. Business rules pass on PostgreSQL. The app is now a complete backend for the kata.
 
 ---
+
+The Phase 0–4 hardening report records shared throttling, demo inventory controls, renewable seeding and booking retry verification. [Hardening report](docs/phase-0-4-hardening.md)
 
 ## 🍿 Phase 5 — Scene product experience · P0 first, then P1/P2
 
