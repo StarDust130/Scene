@@ -83,3 +83,31 @@ test('explains how to try the demo when demo mode is enabled', async () => {
   expect(screen.getByText(/0000000000/)).toBeVisible();
   expect(screen.getByText(/OTP: 000000/)).toBeVisible();
 });
+
+test('registration explains password length and masks the password again on switching',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ if(['/phone/status','/demo/status'].some(path=>url.endsWith(path)))return Response.json({enabled:false})
+ return unexpectedRequest(url)
+ }))
+ render(<App/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Create an account'}))
+ expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/12 characters/)
+ fireEvent.click(screen.getByRole('button',{name:'Show password'}))
+ expect(screen.getByLabelText('Password')).toHaveAttribute('type','text')
+ fireEvent.click(screen.getByRole('button',{name:'Back to sign in'}))
+ expect(screen.getByLabelText('Password')).toHaveAttribute('type','password')
+})
+
+test('a malformed send response never opens verification',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ if(url.endsWith('/phone/send'))return Response.json({challenge_id:'bad'})
+ if(url.endsWith('/phone/status'))return Response.json({enabled:true})
+ if(url.endsWith('/demo/status'))return Response.json({enabled:false})
+ return unexpectedRequest(url)
+ }))
+ render(<App/>)
+ fireEvent.change(await screen.findByLabelText('Phone number'),{target:{value:'9876543210'}})
+ fireEvent.click(screen.getByText('Send SMS code'))
+ expect(await screen.findByRole('alert')).toHaveTextContent(/could not send/i)
+ expect(screen.queryByLabelText('Verification code')).toBeNull()
+})
