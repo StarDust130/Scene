@@ -36,6 +36,35 @@ def catalogue(api: BookingApi, city: str = ""):
     return result.json()
 
 
+def test_generation_resumes_after_interrupted_screen(cinema: BookingApi, monkeypatch, capsys):
+    from sqlalchemy.orm import Session
+
+    from scene_api import catalogue as generator
+
+    assert admin(cinema, "fixtures").is_success
+    original = generator.schedule
+    calls = 0
+
+    def interrupted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 25:
+            raise RuntimeError("interrupted")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(generator, "schedule", interrupted)
+    with Session(cinema.engine) as session, pytest.raises(RuntimeError):
+        generator.generate(session)
+    with cinema.engine.connect() as connection:
+        committed = connection.scalar(text("SELECT count(*) FROM screenings"))
+    assert committed > 0
+    assert "committed" in capsys.readouterr().out
+    monkeypatch.setattr(generator, "schedule", original)
+    with Session(cinema.engine) as session:
+        assert generator.generate(session) > 0
+        assert generator.generate(session) == 0
+
+
 def test_offline_schedule_and_permissions(cinema: BookingApi):
     a = cinema
     assert a.client.post("/api/cinema/fixtures", headers=a.headers[0]).status_code == 403

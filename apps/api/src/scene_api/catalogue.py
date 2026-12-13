@@ -140,6 +140,7 @@ def schedule(
     language: str,
     presentation: str,
     occurrence: str | None = None,
+    existing_slots: list[tuple[datetime, int]] | None = None,
 ) -> Event | None:
     venue = session.get_one(Cinema, screen.cinema_id)
     if not venue.active or not screen.active:
@@ -147,13 +148,17 @@ def schedule(
     if movie.details.get("india", "") > start.astimezone(IST).date().isoformat():
         conflict("Screening precedes the Indian release.")
     duration = (movie.details.get("runtime") or 240) + 25
-    existing = session.execute(
-        select(Event.starts_at, Screening.duration)
-        .join(Screening, Screening.event_id == Event.id)
-        .where(
-            Screening.screen_id == screen.id,
-            Event.archived_at.is_(None),
-            Event.starts_at.between(start - timedelta(days=1), start + timedelta(days=1)),
+    existing = (
+        existing_slots
+        if existing_slots is not None
+        else session.execute(
+            select(Event.starts_at, Screening.duration)
+            .join(Screening, Screening.event_id == Event.id)
+            .where(
+                Screening.screen_id == screen.id,
+                Event.archived_at.is_(None),
+                Event.starts_at.between(start - timedelta(days=1), start + timedelta(days=1)),
+            )
         )
     )
     for time, minutes in existing:
@@ -200,6 +205,8 @@ def schedule(
         )
         event.available_seats -= blocked
     seats.build(session, show, blocked)
+    if existing_slots is not None:
+        existing_slots.append((start, duration))
     return event
 
 
@@ -298,11 +305,24 @@ def generate(session: Session) -> int:
     ).all()
     if not movies or not screens:
         conflict("Import movies and cinemas first.")
-    taken = set(
-        session.scalars(select(Screening.occurrence).where(Screening.occurrence.is_not(None)))
-    )
     count = 0
     for index, screen in enumerate(screens):
+        serialize(session)
+        taken = set(
+            session.scalars(
+                select(Screening.occurrence).where(
+                    Screening.screen_id == screen.id, Screening.occurrence.is_not(None)
+                )
+            )
+        )
+        existing_slots = [
+            (start, duration)
+            for start, duration in session.execute(
+                select(Event.starts_at, Screening.duration)
+                .join(Screening, Screening.event_id == Event.id)
+                .where(Screening.screen_id == screen.id, Event.archived_at.is_(None))
+            )
+        ]
         for day in range(8):
             for slot, hour in enumerate([10, 15, 20]):
                 start = now.replace(hour=hour, minute=0, second=0, microsecond=0) + timedelta(
@@ -314,9 +334,22 @@ def generate(session: Session) -> int:
                 movie = movies[(start.toordinal() * 3 + slot + index * 10) % len(movies)]
                 language = movie.details.get("language", "Original").split(",")[0]
                 if schedule(
-                    session, screen, movie, start, Decimal(180 + slot * 70), language, "2D", key
+                    session,
+                    screen,
+                    movie,
+                    start,
+                    Decimal(180 + slot * 70),
+                    language,
+                    "2D",
+                    key,
+                    existing_slots,
                 ):
                     count += 1
+        session.commit()
+        print(
+            f"Screen {index + 1}/{len(screens)} committed ({count} screenings created)", flush=True
+        )
+    serialize(session)
     community(session, now)
     session.commit()
     return count
@@ -424,11 +457,24 @@ def generate_city(session: Session, now: datetime, movies: list[Movie]):
     ).all()
     if not screens:
         conflict("Import Bengaluru cinemas first.")
-    taken = set(
-        session.scalars(select(Screening.occurrence).where(Screening.occurrence.is_not(None)))
-    )
     count = 0
     for i, screen in enumerate(screens):
+        serialize(session)
+        taken = set(
+            session.scalars(
+                select(Screening.occurrence).where(
+                    Screening.screen_id == screen.id, Screening.occurrence.is_not(None)
+                )
+            )
+        )
+        existing_slots = [
+            (start, duration)
+            for start, duration in session.execute(
+                select(Event.starts_at, Screening.duration)
+                .join(Screening, Screening.event_id == Event.id)
+                .where(Screening.screen_id == screen.id, Event.archived_at.is_(None))
+            )
+        ]
         for day in range(8):
             for slot, hour in enumerate([9, 13, 18, 22]):
                 start = now.replace(
@@ -451,8 +497,12 @@ def generate_city(session: Session, now: datetime, movies: list[Movie]):
                     langs[i % len(langs)],
                     "2D",
                     key,
+                    existing_slots,
                 ):
                     count += 1
+        session.commit()
+        print(f"Screen {i + 1}/{len(screens)} committed ({count} screenings created)", flush=True)
+    serialize(session)
     community(session, now, True)
     session.commit()
     return count
