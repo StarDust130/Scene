@@ -10,16 +10,8 @@
   <p><a href="#-the-experience">Experience</a> · <a href="#-architecture">Architecture</a> · <a href="#-quick-start">Quick start</a> · <a href="#-built-to-be-tested">Quality</a> · <a href="#my-ai-usage">AI usage</a></p>
 </div>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><h2>154</h2>API tests passed</td>
-    <td align="center" width="25%"><h2>90%</h2>API statement coverage</td>
-    <td align="center" width="25%"><h2>30</h2>Browser tests passed</td>
-    <td align="center" width="25%"><h2>82,992</h2>Seeded seat records</td>
-  </tr>
-</table>
 
-<sub>Test metrics: <a href="https://github.com/StarDust130/Scene/actions/runs/49140160776">verified CI at 4457553</a>. Seat records: <a href="docs/test-report.md">fresh local seed rehearsal at 5cafe53</a>, not current live inventory.</sub>
+
 
 <div align="center">
   <img src="docs/screenshots/phase-5cd/home-1440.jpg" alt="Scene discovery home, captured locally" width="100%" />
