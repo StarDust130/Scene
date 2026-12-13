@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: scene
+      POSTGRES_PASSWORD: scene_dev_only
+      POSTGRES_DB: scene
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - scene_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scene -d scene"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  scene_pgdata:
