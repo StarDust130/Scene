@@ -4,7 +4,7 @@ Your city. Your people. Your scene.
 
 A demo entertainment booking application for the Incubyte software craftsmanship assessment. Actual movie/venue metadata is planned; demo screening schedules, seating, pricing and ticket reservations will not represent live cinema inventory or real sales.
 
-**Status:** Phase 1 backend foundation is complete. The API loads validated settings, manages a PostgreSQL engine and request-scoped sessions, applies Alembic migrations, exposes health/readiness endpoints, and returns consistent errors with request IDs and structured logs. Authentication, events and bookings are not implemented yet.
+**Status:** Scene has a PostgreSQL API foundation and email/password authentication.
 
 ## Prerequisites
 
@@ -75,9 +75,9 @@ The API reads `apps/api/.env` (gitignored) and process environment variables. On
 | `TEST_DATABASE_URL` | In test | Dedicated test database; its name must end with `_test`. |
 | `CORS_ORIGINS` | No | JSON list, for example `["http://localhost:5173"]`. |
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
-| `JWT_SECRET` | In production | Secret for Phase 2 tokens; startup rejects a blank value in production. |
+| `JWT_SECRET` | In production | Signing key for access tokens. Generate it with `openssl rand -hex 32`. Development can use an ephemeral signing key. |
 | `OMDB_API_KEY` | No | Reserved for server-side OMDb movie metadata, posters, ratings and descriptions in the movie discovery phase. |
-| `PHONE_EMAIL_CLIENT_ID` | No | Reserved for optional phone OTP; not used in Phase 1. |
+| `PHONE_EMAIL_CLIENT_ID` | No | Reserved for optional phone verification. |
 
 Test mode requires an explicit `TEST_DATABASE_URL` with a database name ending in `_test`. Its database name must differ from the one in `DATABASE_URL`, and it cannot override the database name through the query string. Use a dedicated test database and role outside the bundled local Compose setup.
 
@@ -127,6 +127,23 @@ cd apps/web
 npx playwright install chromium
 npm run test:e2e
 ```
+
+## Authentication
+
+Apply the migrations before starting the API. Create a customer from the web registration form or call `POST /api/auth/register`. Use `POST /api/auth/login` to obtain a 30-minute bearer token and `GET /api/auth/me` to retrieve the current profile. The API checks the current database role for authorization.
+
+To create a new administrator from a trusted terminal, run:
+
+```bash
+cd apps/api
+uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin"
+```
+
+The command prompts for the password and rejects an existing email. Passwords are hashed with Argon2id. Local login and registration limits apply per process and client. A multi-worker deployment needs a shared rate limit at the ingress.
+
+The browser stores the bearer token in tab-scoped session storage to restore a session on refresh. Scripts running on the same origin can access it, so production hosting should enforce HTTPS and a restrictive content security policy. Signing out removes the token from the tab. A token copied before sign-out remains valid until expiry.
+
+Phone sign-in is disabled. The published Phone.email web flow supplies a JSON URL, but it does not document a way to verify the callback is bound to Scene's client and the initiating login attempt. [Phone.email web integration](https://www.phone.email/docs-sign-in-with-phone)
 
 ## Backend layout
 

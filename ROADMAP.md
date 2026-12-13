@@ -107,12 +107,12 @@ Include separate trailers for other AI tools when they contributed, using their 
 
 **Goal:** Customers and administrators can securely sign in.
 
-- [ ] `POST /api/auth/register` — validate input, hash passwords, enforce unique email, default to customer.
-- [ ] `POST /api/auth/login` — validate credentials and issue signed, expiring JWT.
+- [x] `POST /api/auth/register` — validate input, hash passwords, enforce unique email, default to customer.
+- [x] `POST /api/auth/login` — validate credentials and issue signed, expiring JWT.
 - [ ] Protect all specified event and booking routes; enforce server-side role and ownership checks.
-- [ ] Provide a safe seed/provisioning path for a demo admin; never allow public registration to choose admin privileges.
-- [ ] Add `/api/auth/me` if useful for the SPA; implement clear session-expiry and logout behaviour.
-- [ ] Build simple responsive registration/login screens; preserve email/password even if OTP is added.
+- [x] Provide a safe seed/provisioning path for a demo admin; never allow public registration to choose admin privileges.
+- [x] Implement `GET /api/auth/me` and browser session restoration, expiry and logout.
+- [x] Build responsive email/password registration and login screens.
 - [ ] **P2:** Verify [Phone.email](https://www.phone.email/) current quota, integration instructions and eligibility. Add optional phone OTP sign-in only if working end to end.
 - [ ] **P2:** Verify provider identity on the backend, prevent replay, bind login attempts to their initiating session, avoid unsafe URL fetching and issue Scene's own JWT. Protect against account-linking takeover; rate-limit relevant endpoints.
 

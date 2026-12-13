@@ -13,7 +13,7 @@ React SPA → FastAPI REST API → PostgreSQL. A modular monolith; no Redis, que
 - Database tests run against real PostgreSQL. Each run migrates a unique schema in the dedicated test database and drops that schema at teardown. The session fixture rolls back each test's transaction.
 
 ## Boundaries to introduce as needed
-- Auth: users, password hashing, signed JWT, role enforcement.
+- Auth: the users migration enforces normalized unique email addresses and customer/admin roles. The API hashes passwords with Argon2id, issues short-lived JWTs and loads the current user and role from PostgreSQL.
 - Events: catalogue, admin mutations and search. Every bookable movie screening is an event or has a one-to-one event identity.
 - Bookings: inventory updates, immutable booking-time price, ownership and cancellation. One authoritative inventory model; both seat-selection and quantity APIs must update it atomically.
 - Movies/cinemas: server-side OMDb metadata, posters, ratings and descriptions, plus venue imports, fixture data and source attribution. Simulated screening schedules, prices and layouts; bookings and inventory remain PostgreSQL-backed.
@@ -29,4 +29,4 @@ Use database uniqueness constraints and transactions. Test real competing Postgr
 6. Optional movie/cinema discovery and seat maps, OTP, digital tickets.
 7. Final test report, screenshots, AI history, deployment and submission.
 
-The Phase 1 foundation is implemented: configuration, PostgreSQL sessions, migrations, logging, errors, request IDs, health/readiness and real PostgreSQL test fixtures. No authentication, event or booking business features exist yet.
+The Phase 1 foundation is implemented: configuration, PostgreSQL sessions, migrations, logging, errors, request IDs, health/readiness and real PostgreSQL test fixtures. The email/password authentication API and web forms sit on this foundation.
