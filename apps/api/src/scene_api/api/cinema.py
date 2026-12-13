@@ -2,9 +2,8 @@ from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, StrictInt, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from .. import catalogue as cat
@@ -29,110 +28,125 @@ def browse(
     discovery: bool = False,
     region_only: bool = False,
 ) -> dict[str, Any]:
-    films = select(Movie)
-    if (discovery or user.role != "admin") and session.scalar(
-        select(Movie.id).where(Movie.details["india"].astext.is_not(None))
-    ):
-        city = "Bengaluru"
-        films = films.where(Movie.details["india"].astext.is_not(None))
+    india_only = False
+    if discovery or user.role != "admin":
+        india_only = bool(
+            session.scalar(
+                select(Movie.id).where(Movie.details["india"].astext.is_not(None)).limit(1)
+            )
+        )
+        if india_only:
+            city = "Bengaluru"
     if region_only:
         return {"region": city}
+
     reserved = {}
     if user.role == "admin" and not discovery:
-        reserved = dict(
-            session.execute(
+        reserved = {
+            str(event_id): tickets
+            for event_id, tickets in session.execute(
                 select(Booking.event_id, func.sum(Booking.tickets))
                 .join(Screening, Screening.event_id == Booking.event_id)
                 .where(Booking.status == "confirmed")
                 .group_by(Booking.event_id)
-            ).all()
+            )
+        }
+
+    params: dict[str, str] = {}
+    venue_conditions: list[str] = []
+    screen_conditions = ["s.cinema_id = c.id"]
+    show_conditions = ["e.archived_at IS NULL", "e.starts_at > now()"]
+    if india_only:
+        show_conditions.append(
+            "s.movie_id IN (SELECT id FROM movies WHERE details->>'india' IS NOT NULL)"
         )
-    venues = select(Cinema)
-    screens = select(Screen).join(Cinema)
-    shows = (
-        select(
-            Event.id,
-            Event.name,
-            Event.city,
-            Event.venue,
-            Event.starts_at,
-            Event.ticket_price,
-            Event.available_seats,
-            Event.capacity,
-            Screening.screen_id,
-            Screening.duration,
-            Screening.movie_id,
-            Screening.language,
-            Screening.presentation,
-            Screen.name,
-        )
-        .join(Screening, Screening.event_id == Event.id)
-        .join(Screen, Screen.id == Screening.screen_id)
-        .where(
-            Screening.movie_id.in_(films.with_only_columns(Movie.id)),
-            Event.archived_at.is_(None),
-            Event.starts_at > database_now(session),
-        )
-        .order_by(Event.starts_at, Event.id)
-    )
     if city:
-        venues = venues.where(Cinema.city == city)
-        screens = screens.where(Cinema.city == city)
-        shows = shows.where(Event.city == city)
+        params["city"] = city
+        venue_conditions.append("c.city = :city")
+        screen_conditions.append("c.city = :city")
+        show_conditions.append("e.city = :city")
     if user.role != "admin":
-        venues = venues.where(Cinema.active)
-        screens = screens.where(Screen.active, Cinema.active)
+        venue_conditions.append("c.active")
+        screen_conditions.extend(["s.active", "c.active"])
+    movie_where = "WHERE m.details->>'india' IS NOT NULL" if india_only else ""
+    venue_where = f"WHERE {' AND '.join(venue_conditions)}" if venue_conditions else ""
+    screen_where = f"WHERE {' AND '.join(screen_conditions)}"
+    show_where = f"WHERE {' AND '.join(show_conditions)}"
+
+    row = session.execute(
+        text(
+            f"""
+            WITH movie_rows AS (
+                SELECT to_jsonb(m) AS data
+                FROM movies m
+                {movie_where}
+                ORDER BY m.details->>'india' DESC NULLS LAST, m.id
+            ),
+            venue_rows AS (
+                SELECT to_jsonb(c) AS data
+                FROM cinemas c
+                {venue_where}
+                ORDER BY c.name
+            ),
+            screen_rows AS (
+                SELECT to_jsonb(s) AS data
+                FROM screens s
+                JOIN cinemas c ON c.id = s.cinema_id
+                {screen_where}
+                ORDER BY s.name
+            ),
+            show_rows AS (
+                SELECT json_build_object(
+                    'id', e.id,
+                    'name', e.name,
+                    'city', e.city,
+                    'venue', e.venue,
+                    'screen', sc.name,
+                    'screen_id', s.screen_id,
+                    'duration', s.duration,
+                    'movie_id', s.movie_id,
+                    'language', s.language,
+                    'presentation', s.presentation,
+                    'starts_at', e.starts_at,
+                    'ticket_price', e.ticket_price::text,
+                    'available_seats', e.available_seats,
+                    'capacity', e.capacity
+                ) AS data
+                FROM events e
+                JOIN screenings s ON s.event_id = e.id
+                JOIN screens sc ON sc.id = s.screen_id
+                {show_where}
+                ORDER BY e.starts_at, e.id
+            )
+            SELECT
+                COALESCE((SELECT json_agg(data) FROM movie_rows), '[]'::json) AS movies,
+                COALESCE((SELECT json_agg(data) FROM venue_rows), '[]'::json) AS cinemas,
+                COALESCE((SELECT json_agg(data) FROM screen_rows), '[]'::json) AS screens,
+                COALESCE((SELECT json_agg(data) FROM show_rows), '[]'::json) AS shows
+            """
+        ),
+        params,
+    ).one()
+
+    movies = [
+        {
+            **movie["details"],
+            "trailer": movie["trailer"],
+            "source": "OMDb" if movie["synced_at"] else "Scene",
+            "synced_at": movie["synced_at"],
+        }
+        for movie in row.movies
+    ]
+    shows = row.shows
+    for show in shows:
+        show["reserved"] = (
+            reserved.get(show["id"], 0) if user.role == "admin" and not discovery else None
+        )
     return {
-        "movies": [
-            {
-                **m.details,
-                "trailer": m.trailer,
-                "source": "OMDb" if m.synced_at else "Scene",
-                "synced_at": m.synced_at,
-            }
-            for m in session.scalars(
-                films.order_by(Movie.details["india"].astext.desc().nullslast(), Movie.id)
-            )
-        ],
-        "cinemas": jsonable_encoder(list(session.scalars(venues.order_by(Cinema.name)))),
-        "screens": jsonable_encoder(list(session.scalars(screens.order_by(Screen.name)))),
-        "shows": [
-            dict(
-                id=event_id,
-                name=name,
-                city=city,
-                venue=venue,
-                screen=screen,
-                screen_id=screen_id,
-                duration=duration,
-                movie_id=movie_id,
-                language=language,
-                presentation=presentation,
-                starts_at=starts_at,
-                ticket_price=str(ticket_price),
-                available_seats=available_seats,
-                capacity=capacity,
-                reserved=(
-                    reserved.get(event_id, 0) if user.role == "admin" and not discovery else None
-                ),
-            )
-            for (
-                event_id,
-                name,
-                city,
-                venue,
-                starts_at,
-                ticket_price,
-                available_seats,
-                capacity,
-                screen_id,
-                duration,
-                movie_id,
-                language,
-                presentation,
-                screen,
-            ) in session.execute(shows)
-        ],
+        "movies": movies,
+        "cinemas": row.cinemas,
+        "screens": row.screens,
+        "shows": shows,
     }
 
 
