@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ..db.event import Event
-from ..inventory import lock_event
+from ..inventory import database_now, has_confirmed_bookings, lock_event
 from .auth import AuthenticatedUser, Database, require_admin
 from .event_schemas import (
     MAX_CAPACITY,
@@ -124,6 +124,11 @@ def create_event(payload: EventCreate, session: Database) -> EventView:
 @router.put("/{event_id}", dependencies=[Admin])
 def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> EventView:
     event = lock_event(session, event_id)
+    if payload.starts_at is not None and payload.starts_at != event.starts_at:
+        if payload.starts_at <= database_now(session):
+            raise HTTPException(422, "Start time must be in the future.")
+        if has_confirmed_bookings(session, event.id):
+            raise HTTPException(409, "Cannot reschedule an event with confirmed bookings.")
     for field, value in values(payload).items():
         setattr(event, field, value)
     persist(session)
@@ -133,7 +138,10 @@ def update_event(event_id: UUID, payload: EventUpdate, session: Database) -> Eve
 @router.delete("/{event_id}", status_code=204, dependencies=[Admin])
 def archive_event(event_id: UUID, session: Database) -> None:
     event = lock_event(session, event_id)
-    event.archived_at = datetime.now(UTC)
+    now = database_now(session)
+    if event.starts_at > now and has_confirmed_bookings(session, event.id):
+        raise HTTPException(409, "Cannot archive an upcoming event with confirmed bookings.")
+    event.archived_at = now
     persist(session)
 
 
