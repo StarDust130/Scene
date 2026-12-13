@@ -193,7 +193,7 @@ function AuthPage() {
         <p className="mb-5 text-sm text-white/70">{user.is_demo ? 'Demo account' : user.email ?? 'Verified phone account'}</p>
         <Routes>
           <Route path="/admin" element={user.role === 'admin' ? <AdminEvents token={token} /> : <p>Administrator access is required.</p>} />
-          <Route path="/events/:id" element={<EventDetails token={token} onUnauthorized={expireSession} />} />
+          <Route path="/events/:id" element={<EventDetails userId={user.id} token={token} onUnauthorized={expireSession} />} />
           <Route path="/bookings" element={<MyBookings token={token} onUnauthorized={expireSession} />} />
           <Route path="/account" element={<h2 className="text-3xl font-bold">Your account</h2>} />
           <Route path="*" element={<EventCatalogue token={token} />} />
