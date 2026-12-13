@@ -13,6 +13,7 @@
     "dev:web": "npm run dev -w @scene/web",
     "dev:api": "cd apps/api && uv run uvicorn scene_api.main:create_app --factory --reload --no-access-log --port 8000",
     "build": "npm run build -w @scene/web",
+    "build:vercel": "npm run build -w @scene/web && rm -rf dist && cp -R apps/web/dist dist",
     "test:web": "npm run test -w @scene/web",
     "test:api": "cd apps/api && uv run pytest",
     "lint": "npm run lint -w @scene/web && cd apps/api && uv run ruff check .",
