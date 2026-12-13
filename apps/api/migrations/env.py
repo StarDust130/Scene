@@ -5,14 +5,14 @@ from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
 from scene_api.config import get_settings
-from scene_api.db.base import Base
+from scene_api.db.user import User
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+target_metadata = User.metadata
 
 
 def get_database_url() -> str | URL:
