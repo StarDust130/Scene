@@ -113,3 +113,21 @@ test('catalogue cards offer booking and disable it for sold-out events', async (
   await available.getByRole('link', { name: 'Book', exact: true }).click();
   await expect(page.getByLabel('Tickets')).toBeVisible();
 });
+
+test('an ambiguous booking request keeps the same key after reload', async ({ page }) => {
+  const keys: Array<string | undefined> = [];
+  await page.route('**/api/events/evt', route => route.fulfill({ json: event }));
+  await page.route('**/api/events/evt/book', route => {
+    keys.push(route.request().headers()['idempotency-key']);
+    return keys.length === 1 ? route.abort() : route.fulfill({ status: 201, json: booking });
+  });
+  await page.goto('/events/evt');
+  await page.getByLabel('Tickets').fill('3');
+  await page.getByRole('button', { name: 'Confirm demo booking' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Retry booking' }).click();
+  await expect(page.getByText('Booking confirmed')).toBeVisible();
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[1]).toBe(keys[0]);
+});
