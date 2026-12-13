@@ -128,17 +128,17 @@ Include separate trailers for other AI tools when they contributed, using their 
 
 Every event has a unique ID and event code, name, venue, category, start date/time, ticket price and available seat count. Use timezone-aware timestamps and exact monetary representation (integer minor units or fixed decimal).
 
-- [x] `POST /api/events` — admin creates events.
-- [x] `GET /api/events` — authenticated list of upcoming events.
-- [x] `GET /api/events/search` — filter by name, venue, category, date range and price range; support sensible combinations.
-- [x] `PUT /api/events/:id` — admin updates event details.
-- [x] `DELETE /api/events/:id` — admin archives events and retains their records.
-- [x] `POST /api/events/:id/add-seats` — admin increases available inventory by a positive whole number.
-- [x] Enforce event-code uniqueness on create and update at the database level; return clear errors.
-- [x] Validate prices, dates and capacity; restrict capacity changes to atomic seat additions.
-- [x] Seed realistic upcoming concerts, sports, conferences, theatre and movie screenings, plus sold-out and past fixtures for tests.
+- ✅ `POST /api/events` — admin creates events.
+- ✅ `GET /api/events` — authenticated list of upcoming events.
+- ✅ `GET /api/events/search` — filter by name, venue, category, date range and price range; support sensible combinations.
+- ✅ `PUT /api/events/:id` — admin updates event details.
+- ✅ `DELETE /api/events/:id` — admin archives events and retains their records.
+- ✅ `POST /api/events/:id/add-seats` — admin increases available inventory by a positive whole number.
+- ✅ Enforce event-code uniqueness on create and update at the database level; return clear errors.
+- ✅ Validate prices, dates and capacity; restrict capacity changes to atomic seat additions.
+- ✅ Seed realistic upcoming concerts, sports, conferences, theatre and movie screenings, plus sold-out and past fixtures for tests.
 
-- [x] Customer catalogue, event details and admin management screens.
+- ✅ Customer catalogue, event details and admin management screens.
 
 Phase 4 integration tests verified that archival preserves booking history and rejects upcoming events with confirmed bookings.
 
@@ -148,18 +148,18 @@ Phase 4 integration tests verified that archival preserves booking history and r
 
 **Goal:** Correct ticket inventory, even under concurrent requests.
 
-- [x] `POST /api/events/:id/book` accepts `{ "tickets": 2 }` exactly as the brief specifies.
-- [x] Strictly reject zero, negative, fractional, boolean or excessive ticket quantities; invalid requests must leave inventory unchanged.
-- [x] Reject booking at or after event start time and when sold out.
-- [x] Decrement inventory and create the booking in one database transaction; prevent overselling using row locks or an atomic conditional update.
-- [x] Persist user, event, ticket count, booking-time total price, booking timestamp and confirmed/cancelled status.
-- [x] Calculate totals on the server using the price at booking time, never trust client totals.
-- [x] `GET /api/bookings/me` returns only the authenticated user's bookings.
-- [x] `POST /api/bookings/:id/cancel` permits only the owner, only before the event begins, only once.
-- [x] Atomically restore inventory when cancellation succeeds; preserve historical price and record.
-- [x] Verify transaction rollback on failure and consistent locking across booking, cancellation and inventory updates.
+- ✅ `POST /api/events/:id/book` accepts `{ "tickets": 2 }` exactly as the brief specifies.
+- ✅ Strictly reject zero, negative, fractional, boolean or excessive ticket quantities; invalid requests must leave inventory unchanged.
+- ✅ Reject booking at or after event start time and when sold out.
+- ✅ Decrement inventory and create the booking in one database transaction; prevent overselling using row locks or an atomic conditional update.
+- ✅ Persist user, event, ticket count, booking-time total price, booking timestamp and confirmed/cancelled status.
+- ✅ Calculate totals on the server using the price at booking time, never trust client totals.
+- ✅ `GET /api/bookings/me` returns only the authenticated user's bookings.
+- ✅ `POST /api/bookings/:id/cancel` permits only the owner, only before the event begins, only once.
+- ✅ Atomically restore inventory when cancellation succeeds; preserve historical price and record.
+- ✅ Verify transaction rollback on failure and consistent locking across booking, cancellation and inventory updates.
 
-- [x] Customer quantity booking, confirmation and cancellation work through the live web and API.
+- ✅ Customer quantity booking, confirmation and cancellation work through the live web and API.
 
 ### Critical tests — do not skip
 
@@ -192,13 +192,13 @@ The Phase 0–4 hardening report records shared throttling, demo inventory contr
 
 ### 5A — Complete the required React SPA · P0
 
-- [x] Registration and login forms wired to the real API.
-- [x] Upcoming event homepage, category navigation, search and all required filters.
-- [x] Book button with ticket quantity selector, price preview and real confirmation; disabled when sold out or started.
-- [x] My Bookings: confirmed/cancelled states, event details, eligible cancellation and clear feedback.
-- [x] Admin UI: create, edit, delete and add seats; server remains authoritative.
-- [x] Loading skeletons, empty states, errors, retries and responsive layout; accessible keyboard controls and labelled forms.
-- [x] Playwright journeys for customer registration/login → discover → book → cancel, and admin management.
+- ✅ Registration and login forms wired to the real API.
+- ✅ Upcoming event homepage, category navigation, search and all required filters.
+- ✅ Book button with ticket quantity selector, price preview and real confirmation; disabled when sold out or started.
+- ✅ My Bookings: confirmed/cancelled states, event details, eligible cancellation and clear feedback.
+- ✅ Admin UI: create, edit, delete and add seats; server remains authoritative.
+- ✅ Loading skeletons, empty states, errors, retries and responsive layout; accessible keyboard controls and labelled forms.
+- ✅ Playwright journeys for customer registration/login → discover → book → cancel, and admin management.
 
 **Gate before extras:** Reviewer can complete the entire required workflow on desktop and mobile using only seeded data and email/password login.
 
@@ -206,42 +206,44 @@ The Phase 0–4 hardening report records shared throttling, demo inventory contr
 
 **Design direction:** [District](https://www.district.in/) for discovery and checkout, [Everyman](https://www.everymancinema.com/) for cinematic imagery, [Luma](https://luma.com/discover) for event simplicity. Original Scene branding, not a clone.
 
-- [x] Design tokens for colours, typography, spacing, radius, focus and motion; consistent components.
-- [x] Cinematic featured banner, illustrated movie panels, category links, city selector, clear search and well-spaced cards.
-- [x] Thoughtful movie/event details, useful metadata, obvious ticket availability and clear primary actions.
-- [x] Mobile-first navigation, touch-friendly controls, sticky desktop checkout and mobile quantity shortcut and responsive admin forms.
-- [x] Verify at small mobile, tablet and desktop widths; no horizontal overflow except intentional content carousels/seat map.
-- [x] Optimize images, avoid unnecessary animation, respect reduced-motion settings.
+- ✅ Design tokens for colours, typography, spacing, radius, focus and motion; consistent components.
+- ✅ Cinematic featured banner, illustrated movie panels, category links, city selector, clear search and well-spaced cards.
+- ✅ Thoughtful movie/event details, useful metadata, obvious ticket availability and clear primary actions.
+- ✅ Mobile-first navigation, touch-friendly controls, sticky desktop checkout and mobile quantity shortcut and responsive admin forms.
+- ✅ Verify at small mobile, tablet and desktop widths; no horizontal overflow except intentional content carousels/seat map.
+- ✅ Optimize images, avoid unnecessary animation, respect reduced-motion settings.
 
 ### 5C — Real movie and cinema discovery · P1
 
-- [x] Integrate [OMDb](https://www.omdbapi.com/) server-side for movie metadata, posters, ratings and descriptions; cache results and show required attribution. Use curated titles or deterministic fixtures for discovery.
-- [x] Import permitted cinema names/locations using [OpenStreetMap](https://www.openstreetmap.org/) or licensed data; retain attribution and source metadata.
-- [x] Start with 1–3 well-populated cities; expand only if time permits. City-specific cinema lists and simulated movie schedules must be internally consistent.
-- [x] Provide deterministic seed data and graceful fallback when keys, network or external APIs are unavailable. Never expose secret API keys in web bundles.
-- [x] Model movie metadata, cinemas/screens and screenings as extensions to the existing event model. Every bookable screening maps to a core event.
-- [x] Generate clearly labelled demo showtimes, auditorium layouts and pricing. Do not represent them as verified live listings.
-- [x] Add movie detail pages, date/showtime selection and cinema filtering.
+- ✅ Integrate [OMDb](https://www.omdbapi.com/) server-side for movie metadata, posters, ratings and descriptions; cache results and show required attribution. Use curated titles or deterministic fixtures for discovery.
+- ✅ Import permitted cinema names/locations using [OpenStreetMap](https://www.openstreetmap.org/) or licensed data; retain attribution and source metadata.
+- ✅ Start with 1–3 well-populated cities; expand only if time permits. City-specific cinema lists and simulated movie schedules must be internally consistent.
+- ✅ Provide deterministic seed data and graceful fallback when keys, network or external APIs are unavailable. Never expose secret API keys in web bundles.
+- ✅ Model movie metadata, cinemas/screens and screenings as extensions to the existing event model. Every bookable screening maps to a core event.
+- ✅ Generate clearly labelled demo showtimes, auditorium layouts and pricing. Do not represent them as verified live listings.
+- ✅ Add movie detail pages, date/showtime selection and cinema filtering.
 
 ### 5D — Interactive seat selection · P1
 
-- [x] Create per-screening seat inventory, readable row labels, aisle gaps and available/selected/booked states.
-- [x] Add optional `seat_ids` to the booking API or a separate extension route while preserving `{ "tickets": 2 }` for all events, including screenings.
-- [x] Keep a single inventory model: quantity-only bookings for assigned-seat screenings auto-allocate available seats; seat-specific bookings validate ownership of the screening and quantity. Both use the same transaction and locks.
-- [x] Use a single event ticket price initially to preserve the brief's price formula. Show server-authoritative totals.
-- [x] Enforce unique seat allocation for confirmed bookings and consistent event inventory. Cancellation releases the exact allocated seats. Admin capacity changes must maintain the same inventory invariant (for assigned seating, create corresponding seats transactionally or require layout-aware admin action).
-- [x] Test concurrent seat selection, stale availability, invalid/duplicate seat IDs, quantity-only vs seat-specific contention and cancellation. Reject conflicts clearly and refresh the UI.
+- ✅ Create per-screening seat inventory, readable row labels, aisle gaps and available/selected/booked states.
+- ✅ Add optional `seat_ids` to the booking API or a separate extension route while preserving `{ "tickets": 2 }` for all events, including screenings.
+- ✅ Keep a single inventory model: quantity-only bookings for assigned-seat screenings auto-allocate available seats; seat-specific bookings validate ownership of the screening and quantity. Both use the same transaction and locks.
+- ✅ Use a single event ticket price initially to preserve the brief's price formula. Show server-authoritative totals.
+- ✅ Enforce unique seat allocation for confirmed bookings and consistent event inventory. Cancellation releases the exact allocated seats. Admin capacity changes must maintain the same inventory invariant (for assigned seating, create corresponding seats transactionally or require layout-aware admin action).
+- ✅ Test concurrent seat selection, stale availability, invalid/duplicate seat IDs, quantity-only vs seat-specific contention and cancellation. Reject conflicts clearly and refresh the UI.
 - [ ] Only if core is stable: add expiring seat holds with server-side expiry, ownership, atomic confirmation and release. Otherwise selection is local until booking confirmation; do not promise a reservation countdown that does not actually reserve seats.
 
 Verified locally with the [Bengaluru catalogue](docs/phase-5c-verification.md) and [seat transaction report](docs/phase-5d-verification.md). Selection remains local until confirmation. No Phase 5E implementation or Git operations were authorized for this refinement.
 
 ### 5E — Signature extras · P2
 
-- [ ] VerifyNow SMS OTP (Phase 2 extension), if provider integration works; keep password login and reviewer demo access.
-- [ ] Beautiful digital demo tickets with booking reference and QR code; explicitly mark as not valid for admission. Avoid embedding JWTs, personal data or secrets in QR payloads.
-- [ ] Downloadable/printable ticket, booking confirmation and share-friendly layout.
-- [ ] Admin insights: real booking counts, remaining seats, confirmed booking value (not actual revenue), recent activity.
-- [ ] Optional subtle animations and refined empty/error states. No real payment gateway, chatbot, microservices or unnecessary infrastructure.
+- ✅ VerifyNow SMS OTP (Phase 2 extension), if provider integration works; keep password login and reviewer demo access.
+- ✅ Beautiful digital demo tickets with booking reference and QR code; explicitly mark as not valid for admission. Avoid embedding JWTs, personal data or secrets in QR payloads.
+- ✅ Downloadable/printable ticket, booking confirmation and share-friendly layout.
+- ✅ Admin insights: real booking counts, remaining seats, confirmed booking value (not actual revenue), recent activity.
+- ✅ Optional subtle animations and refined empty/error states. No real payment gateway, chatbot, microservices or unnecessary infrastructure.
+
+Seat selection stays local until atomic confirmation. Temporary holds and hold countdowns were intentionally omitted. See [Phase 5E verification](docs/phase-5e-verification.md).
 
 **Exit gate:** Required SPA flows work. Any shipped optional features are tested, honest about simulation and do not break the required API.
 
