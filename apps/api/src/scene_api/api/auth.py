@@ -5,6 +5,7 @@ from uuid import UUID
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.errors import UniqueViolation
 from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -18,6 +19,7 @@ from ..db.user import User
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 passwords = PasswordHash.recommended()
 dummy_hash = passwords.hash(token_urlsafe(32))
+bearer = HTTPBearer(auto_error=False)
 Database = Annotated[Session, Depends(get_db_session)]
 
 
@@ -101,3 +103,37 @@ def login(
             algorithm="HS256",
         )
     )
+
+
+def current_user(
+    request: Request,
+    session: Database,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> User:
+    if credentials is None:
+        raise unauthorized()
+    try:
+        claims = jwt.decode(
+            credentials.credentials,
+            request.app.state.jwt_key,
+            algorithms=["HS256"],
+            issuer="scene",
+            audience="scene-api",
+            options={"require": ["sub", "iat", "exp"]},
+        )
+        user_id = UUID(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError):
+        raise unauthorized() from None
+    user = session.get(User, user_id)
+    if user is None:
+        raise unauthorized()
+    return user
+
+
+AuthenticatedUser = Annotated[User, Depends(current_user)]
+
+
+@router.get("/me")
+def me(user: AuthenticatedUser, response: Response) -> PublicUser:
+    response.headers["Cache-Control"] = "no-store"
+    return PublicUser.model_validate(user)
