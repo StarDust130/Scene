@@ -173,8 +173,26 @@ def test_admin_dependency_checks_current_database_role(
         assert client.get("/admin-check", headers=headers).json() == {"role": "admin"}
 
 
-def test_admin_shortcut_is_not_available(auth_client: TestClient) -> None:
-    assert auth_client.post("/api/auth/admin-access", json={}).status_code == 404
+def test_admin_shortcut_issues_a_token_for_an_existing_admin(
+    auth_client: TestClient, db_session: Session
+) -> None:
+    from scene_api.api.auth import passwords
+    from scene_api.db.user import User
+
+    db_session.add(
+        User(
+            name="Demo administrator",
+            email="shortcut-admin@example.com",
+            password_hash=passwords.hash("demo-passphrase-1"),
+            role="admin",
+        )
+    )
+    db_session.commit()
+    db_session.expire_all()
+    response = auth_client.post("/api/auth/admin-access", json={})
+    assert response.status_code == 200
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    assert auth_client.get("/api/auth/me", headers=headers).json()["role"] == "admin"
 
 
 def test_me_rejects_expired_and_wrongly_signed_tokens(

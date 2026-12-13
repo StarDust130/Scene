@@ -21,7 +21,7 @@ Supabase's SQL editor is not needed: Alembic creates the schema during the Herok
 
 ## 2. Heroku API
 
-The API app root is `apps/api`. It contains `Procfile`, `requirements.txt`, `.python-version`, Alembic migrations and the `scene_api` package. Deploy that subtree so Heroku sees the API files at its root.
+The API app root is `apps/api`. It contains `Procfile`, `pyproject.toml`, `uv.lock`, `.python-version`, Alembic migrations and the `scene_api` package. Deploy that subtree so Heroku sees the API files at its root.
 
 ```bash
 # One-time: create the app and point a remote at it.
@@ -44,28 +44,25 @@ git subtree push --prefix apps/api heroku-api main
 `apps/api/Procfile`:
 
 ```text
-release: python -m alembic upgrade head
+release: python -m alembic upgrade head && python -m scene_api.maintenance bootstrap
 web: python -m uvicorn scene_api.main:create_app --factory --host 0.0.0.0 --port $PORT --no-access-log
 ```
 
-The release phase must finish before the web dyno starts. If the migration fails, fix the database URL or migration and redeploy; never bypass the release command.
+The release phase must finish before the web dyno starts. It applies migrations, then runs the idempotent catalogue bootstrap: general events, the curated season and any missing rolling screenings. A fresh deploy can therefore never sit with an empty cinema catalogue. If the migration or bootstrap fails, fix the cause and redeploy; never bypass the release command.
 
-Optional seed and administrator steps, run once after the first successful release:
+Optional enrichment and administrator steps, run once after the first successful release:
 
 ```bash
-heroku run --app <heroku-api-app> -- uv run python -m scene_api.seed_events
-heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import season
-heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import generate
 # Optional, only when OMDB_API_KEY is configured:
-heroku run --app <heroku-api-app> -- uv run python -m scene_api.cinema_import omdb
-heroku run --app <heroku-api-app> -- uv run python -m scene_api.provision_admin <admin-email> --name "Scene Admin"
+heroku run --app <heroku-api-app> -- python -m scene_api.cinema_import omdb
+heroku run --app <heroku-api-app> -- python -m scene_api.provision_admin <admin-email> --name "Scene Admin"
 ```
 
-The administrator command prompts for the password. Do not put the password in a command argument or commit it. Re-running the seeds is safe: `seed_events` inserts missing occurrences and `cinema_import generate` does not duplicate existing screenings.
+The administrator command prompts for the password. Do not put the password in a command argument or commit it. At least one administrator must exist before the **Admin sign in** shortcut can issue a token. That shortcut is a reviewer convenience: it signs in as the first administrator without asking for credentials. Treat the production administrator as a demo account and remove the shortcut before a real public launch.
 
 ## 3. Vercel frontend
 
-1. Import the repository into Vercel. Keep the project root at the repository root; `vercel.json` supplies the workspace build command and `apps/web/dist` output.
+1. Import the repository into Vercel. Keep the project root at the repository root; `vercel.json` supplies the workspace build command and copies the Vite output to the repository-level `dist` directory.
 2. Set **Production** environment variable `VITE_API_BASE_URL=https://<heroku-api-app>.herokuapp.com`. Set the same variable for Preview if previews should call the API.
 3. Deploy with the dashboard or CLI:
 
@@ -111,9 +108,24 @@ The readiness response must report a ready database. The preflight response must
 
 If reviewer demo access is enabled, set `DEMO_AUTH_ENABLED=true`, restart/redeploy the API, open **Try demo**, and confirm that each entry creates a new isolated **Demo account**. Set it back to `false` and restart when review ends.
 
+## 6. Recurring maintenance
+
+Add the free Heroku Scheduler add-on and create two jobs in its dashboard:
+
+```bash
+heroku addons:create scheduler:standard --app <heroku-api-app>
+heroku addons:open scheduler --app <heroku-api-app>
+```
+
+| Frequency | Command | Purpose |
+| --- | --- | --- |
+| Every hour | `python -m scene_api.maintenance maintain` | Creates the next rolling screenings, releases expired demo reservations and removes old authentication counters. |
+| Every 10 minutes | `python -m scene_api.maintenance cleanup` | Releases abandoned demo seats promptly without running generation. |
+
+Both commands are idempotent and safe to rerun. Generation commits per screen and uses an occurrence key plus a PostgreSQL advisory lock, so a timeout or deploy midway through a run resumes without duplicating screenings. The release-phase bootstrap and the recurring job use the same code.
+
 ## Operational notes
 
-- Run `python -m scene_api.demo_inventory` and `python -m scene_api.auth_limits` every minute as scheduled jobs if demo mode or shared authentication limits are used.
 - Keep the Heroku dyno count consistent with `JWT_SECRET`; a stable secret is required when more than one process issues tokens.
 - The API logs route templates and request IDs, not query strings or request bodies. Do not add credential logging.
 - The browser stores its bearer token in tab-scoped `sessionStorage`. Enforce HTTPS on both hosts.

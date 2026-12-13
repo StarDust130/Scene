@@ -530,9 +530,6 @@ test('season, administrator access and Bengaluru discovery', async ({ page, requ
   test.setTimeout(90000);
   await page.goto('/');
   await page.getByText('Admin sign in', { exact: true }).click({ timeout: 3500 });
-  await page.getByLabel('Email', { exact: true }).fill('booking-admin@example.com');
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await review(page, 'admin-login', sizes);
   await expect(page.getByText('Active cinemas')).toBeVisible();
   await expect(page.getByText('Confirmed reservation value')).toBeVisible();

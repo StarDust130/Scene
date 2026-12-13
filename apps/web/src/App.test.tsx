@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import App from './App';
 
@@ -92,19 +92,31 @@ test('explains how to try the demo when demo mode is enabled', async () => {
   expect(screen.getByText(/OTP: 000000/)).toBeVisible();
 });
 
-test('administrator sign-in opens the credential form without a shortcut token', async () => {
+test('administrator sign-in opens the demo workspace without credentials', async () => {
+  const claims = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 120 }));
+  const token = `test.${claims}.test`;
   const fetch = vi.fn(async (url: string) => {
-    if (url.endsWith('/api/auth/demo/status')) return Response.json({ enabled: false });
-    if (url.endsWith('/api/auth/phone/status')) return Response.json({ enabled: false });
+    if (url.endsWith('/api/auth/demo/status') || url.endsWith('/api/auth/phone/status'))
+      return Response.json({ enabled: false });
+    if (url.endsWith('/api/auth/admin-access')) return Response.json({ access_token: token });
+    if (url.endsWith('/api/auth/me'))
+      return Response.json({
+        id: 'admin',
+        name: 'Scene Admin',
+        email: 'admin@scene.example',
+        role: 'admin',
+      });
+    if (url.includes('/api/')) return Response.json({});
     return unexpectedRequest(url);
   });
   vi.stubGlobal('fetch', fetch);
   render(<App />);
   fireEvent.click(await screen.findByRole('button', { name: 'Admin sign in' }));
-  expect(screen.getByRole('heading', { name: 'Administrator access' })).toBeVisible();
-  expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible();
-  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
-  expect(fetch.mock.calls.some(([url]) => String(url).includes('/admin-access'))).toBe(false);
+  await waitFor(() => expect(window.location.pathname).toBe('/admin'));
+  expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/api/auth/admin-access'))).toBe(
+    true,
+  );
+  expect(screen.queryByRole('heading', { name: 'Administrator access' })).toBeNull();
 });
 
 test('registration explains password length and masks the password again on switching', async () => {
