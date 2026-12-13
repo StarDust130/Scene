@@ -4,7 +4,7 @@ Your city. Your people. Your scene.
 
 A demo entertainment booking application for the Incubyte software craftsmanship assessment. The Bengaluru catalogue combines real film and cinema metadata with simulated screenings, seat availability, prices and reservations. No payment or admission is involved.
 
-**Status:** Scene supports authentication, event discovery, transactional demo bookings and admin event management on PostgreSQL.
+**Status:** Scene supports authentication, event discovery, transactional demo bookings, assigned cinema seats and admin analytics on PostgreSQL. Verified on 13 December 2026 with **153 API tests**, **11 web tests**, **20 mocked browser tests**, **10 live PostgreSQL browser tests** and **90% API statement coverage**. See the [test report](docs/test-report.md).
 
 ## Prerequisites
 
@@ -48,6 +48,16 @@ npm run dev
 - Database readiness: http://localhost:8000/api/health/ready
 
 The local database is exposed only on loopback port 5433. Local-only credentials are documented in the env example. Never use these credentials in deployment.
+
+## Deployment
+
+The repository includes a Heroku API `Procfile` with an Alembic release phase, a Vercel Vite/SPA configuration, and exact Supabase/Heroku/Vercel steps in [docs/deployment.md](docs/deployment.md). The intended split is:
+
+- **Vercel** — static Vite frontend from `apps/web/dist`; direct routes fall back to `index.html`.
+- **Heroku** — FastAPI Uvicorn process; `release` runs `alembic upgrade head` before the web dyno starts.
+- **Supabase** — managed PostgreSQL, connected with the session-pooler URL and `sslmode=require`.
+
+Production requires `APP_ENV=production`, `DATABASE_URL`, a random `JWT_SECRET`, and a `CORS_ORIGINS` JSON array containing the exact Vercel origin. Vercel needs `VITE_API_BASE_URL`. No live deployment is claimed; account-dependent deployment and verification are documented as manual steps.
 
 ## API foundation
 
@@ -222,6 +232,22 @@ API requests may supply `Idempotency-Key` with 1 to 128 letters, digits, hyphens
 
 Run the real browser booking suite with `SCENE_BOOKING_E2E=1 npm run test:e2e -w @scene/web`. It starts its own API and web servers and uses a disposable schema in the configured PostgreSQL test database. [Phase 4 verification](docs/phase-4-verification.md)
 
+### Required route checklist
+
+| Requirement | Route(s) | Verified behaviour |
+| --- | --- | --- |
+| Registration and login | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | Normalized email, Argon2id hash, 30-minute JWT, current profile; role cannot be self-assigned. |
+| Event CRUD and search | `GET /api/events`, `GET /api/events/search`, `GET /api/events/{id}`, `POST /api/events`, `PUT /api/events/{id}`, `DELETE /api/events/{id}` | Unique event code, validated future start and exact price, filters/pagination, admin-only writes, archival retains history. |
+| Add inventory | `POST /api/events/{id}/add-seats` with `{"seats": 50}` | Admin-only atomic capacity and availability increase; integer and overflow guarded. |
+| Quantity booking | `POST /api/events/{id}/book` with `{"tickets": 2}` | Still the primary general-event contract; integer quantity, server-calculated exact total, availability decremented under lock. |
+| Assigned seats | `POST /api/events/{id}/book` with `seat_ids` plus optional `expected_price`; cinema/screening discovery routes | Seat ownership, double-allocation, price-change and sold-out conflicts; cinema and screening data remain an extension of the event system. |
+| Booking history | `GET /api/bookings/me` | Caller-only confirmed and cancelled history with persisted price, quantity, seats, status and event details. |
+| Cancellation | `POST /api/bookings/{id}/cancel` | Owner-only, future-event rules, atomic inventory/seat restoration, rollback on failure, double-cancel safe. |
+| Idempotency | `Idempotency-Key` header on booking | Same user/key/event/quantity replays the original booking; conflicting reuse is rejected. |
+| Demo access | `GET /api/auth/demo/status`, `POST /api/auth/demo` | Opt-in only, isolated customer identities, no SMS, no admin role, server expiry and shared budgets. |
+
+Past events cannot be booked; ownership and admin authorization are enforced in the API. PostgreSQL transactions and row locks protect inventory, and the booking-time total is never recomputed from a later price. [Architecture](docs/architecture.md) · [Test report](docs/test-report.md)
+
 ## Maintenance
 
 Demo accounts can reserve four tickets per request and eight active tickets per account by default. All demo accounts share an event budget of the smaller of 20 tickets and 20% of capacity, rounded down. A demo reservation must leave at least one seat available. Normal customer bookings have no demo quota or expiry. The environment example lists the overrides.
@@ -253,29 +279,68 @@ apps/api/
 
 Callers own transaction boundaries: the session dependency rolls back on exceptions and always closes the session, but write services must commit explicitly. Booking and event mutations use PostgreSQL transactions and row locks.
 
+### Architecture and schema
+
+The frontend is React 19 + TypeScript + Vite, with React Router, TanStack Query, React Hook Form/Zod and a small custom design system. The API is FastAPI with typed Pydantic settings and schemas, SQLAlchemy 2 + psycopg, Alembic migrations, structlog request logs, consistent error envelopes and request IDs. PostgreSQL is the only application datastore; there is no browser trust for authorization or price calculation.
+
+| Table group | Purpose |
+| --- | --- |
+| `users`, `auth_limits`, `sms_challenges` | Identities, Argon2id credentials, shared rate limits and optional phone challenges. |
+| `events`, `bookings`, `booking_seats` | General events, snapshotted bookings, idempotency keys and optional assigned seats. |
+| `cinemas`, `screens`, `movies`, `screenings`, `screening_seats` | Real film/venue metadata extended with clearly simulated showtimes, layouts and seat inventory. |
+
+Cinema features extend the event model: a screening is bookable through the same booking service, while the original quantity booking route and payload remain intact.
+
 ## Documentation
 
 - [Assessment checklist](docs/requirements.md)
 - [Architecture and development order](docs/architecture.md)
+- [Test report](docs/test-report.md)
+- [Deployment guide](docs/deployment.md)
 - [AI and TDD working rules](AGENTS.md)
 - [Development roadmap](ROADMAP.md)
+- [Original AI session index](prompts/README.md)
 
 ## Screenshots and test report
 
-[Phase 5A and 5B verification](docs/phase-5ab-verification.md) includes commands, test counts, visual findings and limitations. The final submission report and AI conversation exports remain pending for Phase 6.
+The full report, including command output, counts, coverage, migrations, fresh-install checks, security review, warnings and manual actions, is in [docs/test-report.md](docs/test-report.md).
 
-![Discover with the simulated catalogue](docs/screenshots/phase-5ab/home-1440.jpg)
+![Discover with the simulated catalogue](docs/screenshots/phase-5cd/home-1440.jpg)
 
-[Phone sign-in](docs/screenshots/phase-5ab/phone-320.jpg) · [Mobile checkout](docs/screenshots/phase-5ab/quantity-390.jpg) · [Confirmation](docs/screenshots/phase-5ab/confirmation-390.jpg) · [Admin](docs/screenshots/phase-5ab/admin-1440.jpg)
+[Film detail](docs/screenshots/phase-5cd/film-390.jpg) · [Seat selection](docs/screenshots/phase-5cd/seats-390.jpg) · [Checkout](docs/screenshots/phase-5cd/checkout-1440.jpg) · [Digital ticket](docs/screenshots/phase-5e/digital-ticket-1440.jpg) · [Analytics](docs/screenshots/phase-5e/analytics-1440.jpg)
+
+## Test results
+
+| Suite | Observed result |
+| --- | --- |
+| API (`npm run test:api`) | 153 passed, 90% statement coverage |
+| Web (`npm run test:web`) | 11 passed across 3 files |
+| Mocked browser (`npm run test:e2e -w @scene/web`) | 20 passed |
+| Live PostgreSQL browser (`SCENE_BOOKING_E2E=1 …`) | 10 passed |
+| PostgreSQL concurrency subset, three runs | 23 passed each run |
+| Alembic metadata check | No new upgrade operations |
+| Fresh worktree + disposable database | Full setup, seeds, 153 API + 11 web tests and 10 live browser tests passed |
+| GitHub Actions on `5cafe53` | [Success](https://github.com/StarDust130/Scene/actions/runs/49129801596) |
 
 ## My AI Usage
 
-ChatGPT generated the initial scaffold and assisted with planning. OpenCode with DeepSeek V4.1 Flash implemented the Phase 1 backend foundation. The original implementation reported a test-first workflow. No separate RED or GREEN commits were recorded for Phase 1. The local history was later organized by feature and does not represent the original development sequence.
+**Tools and contributions**
 
-Codex reviewed Phase 1 and reproduced defects in database isolation, credential handling and error responses. It added failing regression checks before the fixes, then ran the checks again against PostgreSQL. The review was performed in the working tree without commits. Before submission, store complete original assessment conversations in `prompts/` or provide full public share links.
+- **ChatGPT** — generated the initial scaffold and helped with early planning and architecture discussion.
+- **Codex** — reviewed the Phase 1 backend, reproduced database-isolation, credential-handling and error-response defects with failing regression checks, and then verified the fixes against PostgreSQL. Codex also implemented the Phase 5A/5B discovery, booking, admin and responsive interface, browser tests, fixtures and documentation.
+- **OpenCode with DeepSeek V4.1 Flash** — implemented the Phase 1 backend foundation (typed settings, SQLAlchemy/psycopg, Alembic, structured logging, request IDs, consistent errors, health/readiness and real-PostgreSQL test isolation). In Phase 6 it fixed the CI lint regression by restoring the removed city discovery and sign-out behaviour, removed the duplicate demo flag, ran and recorded the complete verification matrix, audited the API and Git history, and prepared the README, test report, AI-session index and deployment configuration.
 
-Codex implemented the Phase 5A and 5B interface, browser checks, test fixtures and documentation. The owner stopped further commits during implementation. See the phase report for the local history and observed test results.
+**Direction, review and workflow impact**
 
+The owner supplied the assessment requirements, chose the Bengaluru/movie extension, set the TDD and commit rules, reviewed the output and approved the final delivery steps. AI output was treated as a draft: tests were run against real PostgreSQL, failures were reproduced before fixes, and screenshots/results were captured from the running application. PostgreSQL tests found real contention and rollback defects that SQLite mocks would have hidden. The mandatory workflow now uses small Conventional Commits, with RED, GREEN and refactor stages recorded where they genuinely occurred.
+
+**Honest history and lessons**
+
+Phase 1 was implemented in the working tree without separate RED/GREEN commits and the local history was later reorganized by feature; it does not claim a retroactive test-first sequence. Later hardening work has explicit failing-test and passing-test commits. The main lessons were to keep browser-visible behaviour covered when fixing lint, to treat live browser suites as part of CI evidence rather than an afterthought, and to verify seeds and migrations from a clean checkout before claiming a deployable application.
+
+**Original sessions**
+
+The complete OpenCode Phase 6 JSON export and four assessment-related Codex JSONL sessions are preserved in [prompts/](prompts/README.md). ChatGPT and any earlier DeepSeek/ChatGPT conversations were not present in the configured local Codex storage; they still need a manual native export or full public share link if the assessment requires every original transcript. No unrelated private sessions or secrets are included.
 
 ## Bengaluru reviewer walkthrough
 
