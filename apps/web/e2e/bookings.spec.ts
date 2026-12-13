@@ -64,6 +64,39 @@ test('past events cannot be booked', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Confirm demo booking' })).toBeDisabled();
 });
 
+test('history handles loading, error, empty and cancellation conflicts', async ({ page }) => {
+  let status: 'error' | 'empty' | 'confirmed' | 'cancelled' = 'error';
+  await page.route('**/api/bookings/me?*', async route => {
+    if (status === 'error') {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return route.fulfill({ status: 503, json: { error: { message: 'History unavailable.' } } });
+    }
+    const items = status === 'empty' ? [] : [{
+      ...booking, status, can_cancel: status === 'confirmed',
+    }];
+    return route.fulfill({ json: { items, total: items.length } });
+  });
+  await page.route('**/api/bookings/booking-reference/cancel', route => {
+    status = 'cancelled';
+    return route.fulfill({ status: 409, json: { error: { message: 'This booking is already cancelled.' } } });
+  });
+  await page.goto('/bookings');
+  await expect(page.getByRole('status')).toHaveText('Loading bookings…');
+  await expect(page.getByRole('alert')).toContainText('History unavailable.');
+  status = 'empty';
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByText('You have no bookings yet.')).toBeVisible();
+  status = 'confirmed';
+  await page.reload();
+  await expect(page.getByText('₹125.50 per ticket')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel booking' }).click();
+  await expect(page.getByText('Cancel this booking?')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+  await expect(page.getByRole('alert')).toHaveText('This booking is already cancelled.');
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0);
+});
+
 test('catalogue cards offer booking and disable it for sold-out events', async ({ page }) => {
   await page.route('**/api/events/search?*', route => route.fulfill({ json: {
     items: [

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, apiRequest } from './auth';
 import { bookingPrice, useBookingClock, type Booking } from './bookings';
 import type { SceneEvent } from './events';
@@ -51,6 +52,7 @@ export function BookingPanel({ event, token, refresh, onUnauthorized }: {
       <p>{confirmation.tickets} {confirmation.tickets === 1 ? 'ticket' : 'tickets'} · {bookingPrice(confirmation.total_price)} final total</p>
       <p className="text-sm text-white/70">Booking reference <span className="block font-mono">{confirmation.id}</span></p>
       <p className="text-sm text-white/70">Demo booking. No payment was taken and this is not valid for admission.</p>
+      <Link className="w-fit underline" to="/bookings">My Bookings</Link>
     </div>}
     {error && <p role="alert" className="text-[#ffb9a7]">{error}</p>}
     {event && <form onSubmit={submit} className="grid gap-3">

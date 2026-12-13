@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AdminEvents } from './AdminEvents';
+import { MyBookings } from './MyBookings';
 import { EventCatalogue, EventDetails } from './EventCatalogue';
 import { ApiError, authRequest, type User } from './auth';
 
@@ -177,6 +178,7 @@ function AuthPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 px-5 py-5">
           <h1 className="mr-auto text-4xl font-black tracking-tighter text-[#d8fa68]">scene.</h1>
           <Link to="/" className="underline">Discover</Link>
+          <Link to="/bookings" className="underline">My Bookings</Link>
           <Link to="/account" className="underline">Account</Link>
           {user.role === 'admin' && <Link to="/admin" className="underline">Admin</Link>}
           <button className="underline" onClick={() => {
@@ -192,6 +194,7 @@ function AuthPage() {
         <Routes>
           <Route path="/admin" element={user.role === 'admin' ? <AdminEvents token={token} /> : <p>Administrator access is required.</p>} />
           <Route path="/events/:id" element={<EventDetails token={token} onUnauthorized={expireSession} />} />
+          <Route path="/bookings" element={<MyBookings token={token} onUnauthorized={expireSession} />} />
           <Route path="/account" element={<h2 className="text-3xl font-bold">Your account</h2>} />
           <Route path="*" element={<EventCatalogue token={token} />} />
         </Routes>
