@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from sqlalchemy.orm import Session
 
 
 def test_bootstrap_runs_each_idempotent_step(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -16,7 +17,7 @@ def test_bootstrap_runs_each_idempotent_step(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(maintenance.demo_inventory, "cleanup", lambda session: 3)
     monkeypatch.setattr(maintenance.auth_limits, "cleanup", lambda session: 4)
 
-    session = object()
+    session = cast(Session, object())
     assert maintenance.bootstrap(session) == {
         "seeded_events": 2,
         "created_screenings": 5,
@@ -42,7 +43,7 @@ def test_maintenance_runs_generation_and_cleanups(monkeypatch: pytest.MonkeyPatc
         maintenance.auth_limits, "cleanup", lambda session: calls.append(("auth", session)) or 1
     )
 
-    session = object()
+    session = cast(Session, object())
     assert maintenance.maintain(session) == {
         "created_screenings": 6,
         "released_demo_seats": 2,
