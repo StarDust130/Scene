@@ -48,7 +48,7 @@ release: python -m alembic upgrade head && python -m scene_api.maintenance boots
 web: python -m uvicorn scene_api.main:create_app --factory --host 0.0.0.0 --port $PORT --no-access-log
 ```
 
-The release phase must finish before the web dyno starts. It applies migrations, then runs the idempotent catalogue bootstrap: general events, the curated season and any missing rolling screenings. A fresh deploy can therefore never sit with an empty cinema catalogue. If the migration or bootstrap fails, fix the cause and redeploy; never bypass the release command.
+The release phase must finish before the web dyno starts. It applies migrations, then runs the idempotent catalogue bootstrap: general events, the curated season and any missing rolling screenings. Screening generation is resumable and has a three-minute release budget, so a large first import continues in the scheduled maintenance job instead of blocking the release. If the migration or bootstrap fails, fix the cause and redeploy; never bypass the release command.
 
 Optional enrichment and administrator steps, run once after the first successful release:
 
@@ -56,9 +56,13 @@ Optional enrichment and administrator steps, run once after the first successful
 # Optional, only when OMDB_API_KEY is configured:
 heroku run --app <heroku-api-app> -- python -m scene_api.cinema_import omdb
 heroku run --app <heroku-api-app> -- python -m scene_api.provision_admin <admin-email> --name "Scene Admin"
+
+# Automated provisioning: read the password from stdin, never from argv.
+printf '%s\n' "$SCENE_ADMIN_PASSWORD" | heroku run --app <heroku-api-app> --no-tty -- \
+  python -m scene_api.provision_admin <admin-email> --name "Scene Admin" --password-stdin
 ```
 
-The administrator command prompts for the password. Do not put the password in a command argument or commit it. At least one administrator must exist before the **Admin sign in** shortcut can issue a token. That shortcut is a reviewer convenience: it signs in as the first administrator without asking for credentials. Treat the production administrator as a demo account and remove the shortcut before a real public launch.
+The interactive administrator command prompts for the password twice. Do not put the password in a command argument, shell history or commit. At least one administrator must exist before the **Admin sign in** shortcut can issue a token. That shortcut is a reviewer convenience: it signs in as the first administrator without asking for credentials. Treat the production administrator as a demo account and remove the shortcut before a real public launch.
 
 ## 3. Vercel frontend
 
@@ -122,7 +126,7 @@ heroku addons:open scheduler --app <heroku-api-app>
 | Every hour | `python -m scene_api.maintenance maintain` | Creates the next rolling screenings, releases expired demo reservations and removes old authentication counters. |
 | Every 10 minutes | `python -m scene_api.maintenance cleanup` | Releases abandoned demo seats promptly without running generation. |
 
-Both commands are idempotent and safe to rerun. Generation commits per screen and uses an occurrence key plus a PostgreSQL advisory lock, so a timeout or deploy midway through a run resumes without duplicating screenings. The release-phase bootstrap and the recurring job use the same code.
+Both commands are idempotent and safe to rerun. Generation commits per screen and uses an occurrence key plus a PostgreSQL advisory lock, so a timeout or deploy midway through a run resumes without duplicating screenings. The hourly job has an eight-minute generation budget and the release-phase bootstrap has a three-minute budget; both resume from the same committed occurrence keys. The release-phase bootstrap and the recurring jobs use the same code.
 
 ## Operational notes
 
