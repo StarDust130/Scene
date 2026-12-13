@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     jwt_secret: SecretStr | None = None
     demo_auth_enabled: bool = False
+    demo_max_tickets_per_booking: int = Field(default=4, ge=1, le=1_000_000)
+    demo_max_active_tickets_per_user: int = Field(default=8, ge=1, le=1_000_000)
+    demo_max_active_tickets_per_event: int = Field(default=20, ge=1, le=1_000_000)
+    demo_max_event_inventory_percent: int = Field(default=20, ge=1, le=99)
+    demo_booking_ttl_minutes: int = Field(default=30, ge=1, le=1440)
     message_central_customer_id: str = Field(default="", repr=False)
     message_central_auth_token: SecretStr | None = None
 

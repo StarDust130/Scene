@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +31,18 @@ class Booking(Base):
             "(status = 'cancelled' AND cancelled_at IS NOT NULL AND cancelled_at >= booked_at)",
             name="ck_bookings_status_time",
         ),
+        CheckConstraint(
+            "(status = 'confirmed' AND cancellation_reason IS NULL) OR "
+            "(status = 'cancelled' AND cancellation_reason IS NOT NULL AND "
+            "(cancellation_reason = 'user' OR (cancellation_reason = 'demo_expired' "
+            "AND expires_at IS NOT NULL)))",
+            name="ck_bookings_cancellation_reason",
+        ),
+        Index(
+            "ix_bookings_demo_expiry",
+            "expires_at",
+            postgresql_where=text("status = 'confirmed' AND expires_at IS NOT NULL"),
+        ),
         UniqueConstraint("user_id", "idempotency_key", name="uq_bookings_user_key"),
         Index("ix_bookings_user_history", "user_id", "booked_at", "id"),
         Index("ix_bookings_event_status", "event_id", "status"),
@@ -45,3 +58,5 @@ class Booking(Base):
     booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[BookingStatus] = mapped_column(String(10))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancellation_reason: Mapped[str | None] = mapped_column(String(16))

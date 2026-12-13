@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Header, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
@@ -44,6 +44,8 @@ class BookingView(BaseModel):
     booked_at: Timestamp
     status: BookingStatus
     cancelled_at: Timestamp | None
+    expires_at: Timestamp | None
+    cancellation_reason: str | None
     event: BookingEvent
     can_cancel: bool
 
@@ -58,6 +60,8 @@ class BookingView(BaseModel):
             booked_at=row.booked_at,
             status=row.status,
             cancelled_at=row.cancelled_at,
+            expires_at=row.expires_at,
+            cancellation_reason=row.cancellation_reason,
             event=BookingEvent.model_validate(event),
             can_cancel=row.status == "confirmed" and event.starts_at > now,
         )
@@ -74,12 +78,15 @@ class HistoryPage(BaseModel):
 def book(
     event_id: UUID,
     payload: BookingRequest,
+    request: Request,
     user: AuthenticatedUser,
     session: Database,
     idempotency_key: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,128}$")] = None,
 ) -> BookingView:
     return BookingView.from_record(
-        *create_booking(session, event_id, user.id, payload.tickets, idempotency_key)
+        *create_booking(
+            session, event_id, user.id, payload.tickets, idempotency_key, request.app.state.settings
+        )
     )
 
 
