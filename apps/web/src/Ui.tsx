@@ -16,6 +16,8 @@ export function Art({ name, size = 120 }: { name: string; size?: number }) {
       alt=""
       width={size}
       height={size}
+      loading="lazy"
+      decoding="async"
       style={{ aspectRatio: '1', objectFit: 'contain' }}
     />
   );

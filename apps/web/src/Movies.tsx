@@ -21,7 +21,13 @@ export function Credits() {
   );
 }
 
-export function Cover({ movie }: { movie: Pick<Movie, 'title' | 'poster'> }) {
+export function Cover({
+  movie,
+  priority = false,
+}: {
+  movie: Pick<Movie, 'title' | 'poster'>;
+  priority?: boolean;
+}) {
   const [failed, set] = useState('');
   return movie.poster && failed !== movie.poster ? (
     <img
@@ -29,7 +35,9 @@ export function Cover({ movie }: { movie: Pick<Movie, 'title' | 'poster'> }) {
       alt=""
       width="380"
       height="570"
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
       referrerPolicy="no-referrer"
       src={movie.poster}
       onError={() => set(movie.poster!)}
@@ -547,13 +555,13 @@ function Library({ data, home, term }: { data: Collection; home: boolean; term?:
                         ? a.india!.localeCompare(b.india!)
                         : 0,
                   )
-                  .map((m) => {
+                  .map((m, index) => {
                     const available = data.shows.some(
                       (s) => s.movie_id === m.id && s.available_seats && Date.parse(s.starts_at) > clock,
                     );
                     return (
                       <Link key={m.id} to={'/movies/' + m.id}>
-                        <Cover movie={m} />
+                        <Cover movie={m} priority={home && heading === groups[0][0] && index < 5} />
                         <h3>{m.title}</h3>
                         <p>
                           {m.language?.split(',')[0]} · {m.genre?.split(',')[0] || m.year}

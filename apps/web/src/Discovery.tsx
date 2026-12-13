@@ -32,6 +32,8 @@ export function Poster({
         alt=""
         className="photo"
         loading={banner ? 'eager' : 'lazy'}
+        fetchPriority={banner ? 'high' : 'auto'}
+        decoding="async"
         src={source && source !== failed ? source : '/art/' + event.category + '.svg'}
         onError={() => set(source || '')}
       />
