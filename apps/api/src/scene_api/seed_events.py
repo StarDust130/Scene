@@ -69,26 +69,30 @@ EVENTS = (
 )
 
 
-def seed(session: Session) -> int:
-    local = datetime.now(ZoneInfo("Asia/Kolkata")).replace(
-        hour=19, minute=0, second=0, microsecond=0
-    )
+def seed(session: Session, *, now: datetime | None = None) -> int:
+    current = (now or datetime.now(UTC)).astimezone(ZoneInfo("Asia/Kolkata"))
+    evening = current.replace(hour=19, minute=0, second=0, microsecond=0)
+    starts = [
+        evening + timedelta(days=(weekday - evening.weekday()) % 7)
+        for weekday in range(len(EVENTS))
+    ]
+    starts = [start if start > current else start + timedelta(days=7) for start in starts]
     rows = [
         {
-            "code": f"DEMO-{category.upper()}",
+            "code": f"DEMO-{category.upper()}-{start:%Y%m%d}",
             "city": city,
             "category": category,
             "name": name,
             "venue": venue,
             "description": description,
             "ticket_price": Decimal(price),
-            "starts_at": (local + timedelta(days=index * 3)).astimezone(UTC),
+            "starts_at": start.astimezone(UTC),
             "capacity": capacity,
             "available_seats": capacity,
             "is_simulated": True,
         }
-        for index, (city, category, name, venue, description, price, capacity) in enumerate(
-            EVENTS, start=1
+        for start, (city, category, name, venue, description, price, capacity) in zip(
+            starts, EVENTS, strict=True
         )
     ]
     inserted = session.scalars(
