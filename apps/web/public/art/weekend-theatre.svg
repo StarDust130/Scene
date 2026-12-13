@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 400">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#312554"/><stop offset="1" stop-color="#d68094"/></linearGradient>
+<radialGradient id="spot"><stop stop-color="#fffbd7"/><stop offset="1" stop-color="#fff4bf" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#g)" d="M0 0H740V400H0Z"/>
+<circle fill="url(#spot)" cx="376" cy="148" r="269"/><path fill="#433254" d="M0 270L740 350V400H0Z"/><path d="M241 182l130-96 127 96v151H241Z" fill="#f6cdab"/><path d="M371 86l127 96v151H371Z" fill="#b76677"/><path fill="#41243e" d="M288 333V211h61v122M401 206h53v55h-53Z"/><path fill="#fcddc8" d="M369 86l134 105 64-39-106-87-91 21-79-58-129 96 77 59Z"/>
+<path opacity=".16" filter="url(#grain)" d="M0 0H740V400H0Z"/></svg>

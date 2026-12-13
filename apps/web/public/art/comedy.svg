@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 400">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#170e25"/><stop offset="1" stop-color="#461428"/></linearGradient>
+<radialGradient id="spot"><stop stop-color="#fffbd7"/><stop offset="1" stop-color="#fff4bf" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#g)" d="M0 0H740V400H0Z"/>
+<path d="M265 0H465L617 357H115Z" fill="#f6a54a" opacity=".32"/><ellipse cx="365" cy="352" rx="253" ry="24" fill="#e29c57"/><circle fill="url(#spot)" cx="370" cy="210" r="174"/>
+<path stroke="#211126" stroke-width="12" d="M371 354V199M313 352H430"/>
+<g transform="rotate(15 370 155)" fill="#201529"><rect x="326" y="64" width="92" height="143" rx="44"/><path d="M311 155V170a61 61 0 0 0 122 0v-15" fill="none" stroke="#241829" stroke-width="11"/>
+<path stroke="#f5ba73" stroke-width="9" d="M335 108h28m18 0h28m-74 23h28m18 0h28m-74 23h28m18 0h28"/></g>
+<path opacity=".16" filter="url(#grain)" d="M0 0H740V400H0Z"/></svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 400">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#0a493f"/><stop offset="1" stop-color="#bee56a"/></linearGradient>
+<radialGradient id="spot"><stop stop-color="#fffbd7"/><stop offset="1" stop-color="#fff4bf" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#g)" d="M0 0H740V400H0Z"/>
+<g transform="rotate(-32 370 200)" fill="none"><path fill="#d34b2b" d="M-200 40H990V350H-200z"/>
+<path stroke="#fff3c9" stroke-width="4" d="M-200 40H990M-200 117H990M-200 195H990M-200 272H990M-200 350H990M573 40V350"/></g>
+<g fill="#0c1321"><circle cx="433" cy="76" r="24"/><path d="m405 86 25 32-67 77-55-25z"/><path fill="none" stroke="#0c1321" stroke-width="26" stroke-linecap="round" d="m383 114-68-7-51 48m147-35 38 41 74-57M335 175l-78 97-104-23m199-73 101 18-8 116 31 7"/></g>
+<path opacity=".16" filter="url(#grain)" d="M0 0H740V400H0Z"/></svg>

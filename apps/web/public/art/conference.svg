@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 400">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#123978"/><stop offset="1" stop-color="#93c3dc"/></linearGradient>
+<radialGradient id="spot"><stop stop-color="#fffbd7"/><stop offset="1" stop-color="#fff4bf" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#g)" d="M0 0H740V400H0Z"/>
+<path fill="#a8e4df" d="M40 420V220l99-48 65 31v480Z"/><path fill="#131e45" d="M139 172l65 31v480h-65Z"/><path fill="#e4c067" d="M213 420V112l99-48 65 31v480Z"/><path fill="#131e45" d="M312 64l65 31v480h-65Z"/><path fill="#ab6e57" d="M562 420V190l99-48 65 31v480Z"/><path fill="#131e45" d="M661 142l65 31v480h-65Z"/><path fill="#c8b0ef" d="M365 420V255l99-48 65 31v480Z"/><path fill="#131e45" d="M464 207l65 31v480h-65Z"/><path fill="#2d6385" d="M130 420V306l99-48 65 31v480Z"/><path fill="#131e45" d="M229 258l65 31v480h-65Z"/>
+<path opacity=".16" filter="url(#grain)" d="M0 0H740V400H0Z"/></svg>
