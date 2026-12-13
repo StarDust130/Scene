@@ -636,3 +636,33 @@ def test_concurrency_idempotent_booking_replays_even_after_cancellation(
     assert (
         api.client.post(api.path + "/book", json={"tickets": 2}, headers=headers).status_code == 409
     )
+
+
+def test_demo_accounts_share_a_percentage_budget_and_expire(booking_api: BookingApi) -> None:
+    api = booking_api
+    api.change("capacity = 20, available_seats = 18")
+    with api.engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE users SET is_demo=true, email=NULL, password_hash=NULL WHERE role='customer'"
+            )
+        )
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    cast(FastAPI, api.client.app).state.settings.demo_auth_enabled = True
+    first = create(api, 4)
+    assert api.book(1, account=1).status_code == 409
+    assert api.book(5, account=2).status_code == 201
+    with api.engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE bookings SET expires_at = clock_timestamp() - interval '1 second' WHERE id = :id"
+            ),
+            {"id": first["id"]},
+        )
+    assert api.book(4, account=1).status_code == 201
+    assert api.inventory() == (20, 9)
+    assert api.history().json()["items"][0]["cancellation_reason"] == "demo_expired"
+    assert api.cancel(first["id"]).status_code == 409
