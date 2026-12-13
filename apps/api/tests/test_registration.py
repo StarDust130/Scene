@@ -300,6 +300,35 @@ def test_provisioning_creates_an_admin_without_replacing_existing_user(
             connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
 
 
+def test_provisioning_reads_password_from_stdin(
+    test_settings: Settings, db_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from io import StringIO
+
+    from scene_api import provision_admin
+
+    settings = test_settings.model_copy(
+        update={"test_database_url": db_engine.url.render_as_string(hide_password=False)}
+    )
+    email = "provisioned-stdin@example.com"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["provision_admin", email, "--name", "Scene Admin", "--password-stdin"],
+    )
+    monkeypatch.setattr("sys.stdin", StringIO("demo-passphrase-1\n"))
+    monkeypatch.setattr(provision_admin, "get_settings", lambda: settings)
+    try:
+        provision_admin.main()
+        with db_engine.connect() as connection:
+            role = connection.scalar(
+                text("SELECT role FROM users WHERE email = :email"), {"email": email}
+            )
+            assert role == "admin"
+    finally:
+        with db_engine.begin() as connection:
+            connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
+
+
 def test_independent_api_instances_share_failed_login_budget(
     db_engine: Engine, test_settings
 ) -> None:
