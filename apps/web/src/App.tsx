@@ -12,6 +12,8 @@ function AuthPage() {
   const [message, setMessage] = useState('');
   const [phoneEnabled, setPhoneEnabled] = useState<boolean | null>(null);
   const [useEmail, setUseEmail] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
   const [phone, setPhone] = useState('');
   const [challenge, setChallenge] = useState<string | null>(null);
   const [retryAt, setRetryAt] = useState(0);
@@ -24,6 +26,33 @@ function AuthPage() {
     }).catch(() => { if (active) setPhoneEnabled(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    authRequest<{ enabled: boolean }>('demo/status').then(({ enabled }) => {
+      if (active) setDemoEnabled(enabled);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  async function submitDemo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setMessage('');
+    setBusy(true);
+    try {
+      const session = await authRequest<{ access_token: string }>('demo', {
+        phone: form.get('phone'), code: form.get('code'),
+      });
+      sessionStorage.setItem(sessionKey, session.access_token);
+      setToken(session.access_token);
+      setShowDemo(false);
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : 'Could not start the demo.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!retryAt) return;
@@ -149,14 +178,24 @@ function AuthPage() {
           </nav>
           <Routes>
             <Route path="/admin" element={<p>{user.role === 'admin' ? 'Administrator account' : 'Administrator access is required.'}</p>} />
-            <Route path="*" element={<p>{user.email ?? 'Verified phone account'}</p>} />
+            <Route path="*" element={<p>{user.is_demo ? 'Demo account' : user.email ?? 'Verified phone account'}</p>} />
           </Routes>
           <button className="mt-8 self-start underline" onClick={() => {
             sessionStorage.removeItem(sessionKey);
             setToken(null);
             setUser(null);
           }}>Sign out</button>
-        </> : token ? <p role="status">Restoring your session…</p> : phoneEnabled === null ? <p role="status">Loading sign-in options…</p> : phoneEnabled && !useEmail ? <>
+        </> : token ? <p role="status">Restoring your session…</p> : showDemo ? <>
+          <h2 className="mb-2 text-3xl font-semibold">Try Scene</h2>
+          <p className="mb-5 text-[#c7c5b8]">Explore with a fresh demo account. No personal details or SMS required.</p>
+          <p className="mb-5 text-sm">Demo phone: 0000000000<br />OTP: 000000</p>
+          <form className="grid gap-5" onSubmit={submitDemo}>
+            <label>Demo phone<input name="phone" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} defaultValue="0000000000" required disabled={busy} /></label>
+            <label>Demo OTP<input name="code" type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} defaultValue="000000" required disabled={busy} /></label>
+            <button className="rounded-md bg-[#d8fa68] p-3 font-bold text-[#171713] disabled:opacity-60" disabled={busy}>{busy ? 'Opening demo…' : 'Enter demo'}</button>
+          </form>
+          <button className="mt-6 self-start underline" disabled={busy} onClick={() => { setShowDemo(false); setMessage(''); }}>Back to sign in</button>
+        </> : phoneEnabled === null ? <p role="status">Loading sign-in options…</p> : phoneEnabled && !useEmail ? <>
           <h2 className="mb-2 text-3xl font-semibold">{challenge ? 'Enter your code' : 'Sign in with your phone'}</h2>
           <p className="mb-7 text-[#c7c5b8]">{challenge ? `Enter the six-digit code sent to +91 ${phone}.` : 'We’ll send a one-time code to your Indian mobile number.'}</p>
           <form className="grid gap-5" onSubmit={submitPhone}>
@@ -192,6 +231,7 @@ function AuthPage() {
           }}>{register ? 'Back to sign in' : 'Create an account'}</button>
           {phoneEnabled && <button className="mt-4 self-start underline" disabled={busy} onClick={() => { setUseEmail(false); setMessage(''); }}>Use phone instead</button>}
         </>}
+        {!user && !token && !showDemo && demoEnabled && <button className="mt-6 self-start text-sm text-[#c7c5b8] underline underline-offset-4" disabled={busy} onClick={() => { setShowDemo(true); setMessage(''); }}>Try demo</button>}
         {message && <p className="mt-5 text-[#ffb9a7]" role="alert">{message}</p>}
       </section>
     </main>

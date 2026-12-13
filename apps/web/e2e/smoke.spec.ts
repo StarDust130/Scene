@@ -50,3 +50,26 @@ test('native SMS sign-in verifies a code and restores the account', async ({ pag
   await page.reload();
   await expect(page.getByText('Verified phone account')).toBeVisible();
 });
+
+test('reviewers can enter a labeled demo account without sending SMS', async ({ page }) => {
+  const token = `test.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 60 })).toString('base64url')}.test`;
+  let smsRequests = 0;
+  await page.route('**/api/auth/phone/send', (route) => {
+    smsRequests++;
+    return route.abort();
+  });
+  await page.route('**/api/auth/phone/status', (route) => route.fulfill({ json: { enabled: false } }));
+  await page.route('**/api/auth/demo/status', (route) => route.fulfill({ json: { enabled: true } }));
+  await page.route('**/api/auth/demo', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ phone: '0000000000', code: '000000' });
+    return route.fulfill({ json: { access_token: token } });
+  });
+  await page.route('**/api/auth/me', (route) => route.fulfill({
+    json: { id: 'demo', name: 'Demo guest', email: null, role: 'customer', is_demo: true },
+  }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await page.getByRole('button', { name: 'Enter demo' }).click();
+  await expect(page.getByText('Demo account', { exact: true })).toBeVisible();
+  expect(smsRequests).toBe(0);
+});

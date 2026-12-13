@@ -1,4 +1,4 @@
-export type User = { id: string; name: string; email: string | null; role: 'customer' | 'admin' };
+export type User = { id: string; name: string; email: string | null; role: 'customer' | 'admin'; is_demo?: boolean };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public retryAfter = 0) {
