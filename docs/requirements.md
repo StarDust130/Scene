@@ -43,3 +43,9 @@ Source: [Incubyte Event Ticket Booking System assessment](https://drive.google.c
 - [ ] Optional live demo
 
 Deadline: 13 December 2026, 10 PM IST. Submit via https://forms.gle/DJWQJkLJSkimkq5RA.
+
+## Phase 5C and 5D extensions
+
+The mandatory routes above remain available. A screening has one core event and one immutable seat layout. An authenticated customer may include a unique list of seat UUIDs equal in length to the ticket quantity and an optional expected unit price on the existing booking request. Quantity alone works for either inventory model. The owner history supports optional upcoming, past and cancelled sections. Confirmed reservations preserve the unit price, total and assigned seats.
+
+The current release collection serves Bengaluru. Catalogue imports and scheduling are admin operations. Location is optional. Only Scene simulations can be reserved here. Links to independent events leave Scene. No sales, admission codes, holds, downloads or revenue reporting are included. See [catalogue verification](phase-5c-verification.md) and [booking verification](phase-5d-verification.md).

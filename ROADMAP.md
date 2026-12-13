@@ -188,15 +188,17 @@ The Phase 0–4 hardening report records shared throttling, demo inventory contr
 
 **Goal:** Make Scene feel like a polished entertainment product while retaining every required feature.
 
+[Phase 5A and 5B local verification and screenshots](docs/phase-5ab-verification.md)
+
 ### 5A — Complete the required React SPA · P0
 
-- [ ] Registration and login forms wired to the real API.
-- [ ] Upcoming event homepage, category navigation, search and all required filters.
-- [ ] Book button with ticket quantity selector, price preview and real confirmation; disabled when sold out or started.
-- [ ] My Bookings: confirmed/cancelled states, event details, eligible cancellation and clear feedback.
-- [ ] Admin UI: create, edit, delete and add seats; server remains authoritative.
-- [ ] Loading skeletons, empty states, errors, retries and responsive layout; accessible keyboard controls and labelled forms.
-- [ ] Playwright journeys for customer registration/login → discover → book → cancel, and admin management.
+- [x] Registration and login forms wired to the real API.
+- [x] Upcoming event homepage, category navigation, search and all required filters.
+- [x] Book button with ticket quantity selector, price preview and real confirmation; disabled when sold out or started.
+- [x] My Bookings: confirmed/cancelled states, event details, eligible cancellation and clear feedback.
+- [x] Admin UI: create, edit, delete and add seats; server remains authoritative.
+- [x] Loading skeletons, empty states, errors, retries and responsive layout; accessible keyboard controls and labelled forms.
+- [x] Playwright journeys for customer registration/login → discover → book → cancel, and admin management.
 
 **Gate before extras:** Reviewer can complete the entire required workflow on desktop and mobile using only seeded data and email/password login.
 
@@ -204,32 +206,34 @@ The Phase 0–4 hardening report records shared throttling, demo inventory contr
 
 **Design direction:** [District](https://www.district.in/) for discovery and checkout, [Everyman](https://www.everymancinema.com/) for cinematic imagery, [Luma](https://luma.com/discover) for event simplicity. Original Scene branding, not a clone.
 
-- [ ] Design tokens for colours, typography, spacing, radius, focus and motion; consistent components.
-- [ ] Cinematic featured banner, strong movie posters, category chips, city selector, clear search and well-spaced cards.
-- [ ] Thoughtful movie/event details, useful metadata, obvious ticket availability and clear primary actions.
-- [ ] Mobile-first navigation, touch-friendly controls, sticky checkout summary and responsive admin forms.
-- [ ] Verify at small mobile, tablet and desktop widths; no horizontal overflow except intentional content carousels/seat map.
-- [ ] Optimize images, avoid unnecessary animation, respect reduced-motion settings.
+- [x] Design tokens for colours, typography, spacing, radius, focus and motion; consistent components.
+- [x] Cinematic featured banner, illustrated movie panels, category links, city selector, clear search and well-spaced cards.
+- [x] Thoughtful movie/event details, useful metadata, obvious ticket availability and clear primary actions.
+- [x] Mobile-first navigation, touch-friendly controls, sticky desktop checkout and mobile quantity shortcut and responsive admin forms.
+- [x] Verify at small mobile, tablet and desktop widths; no horizontal overflow except intentional content carousels/seat map.
+- [x] Optimize images, avoid unnecessary animation, respect reduced-motion settings.
 
 ### 5C — Real movie and cinema discovery · P1
 
-- [ ] Integrate [OMDb](https://www.omdbapi.com/) server-side for movie metadata, posters, ratings and descriptions; cache results and show required attribution. Use curated titles or deterministic fixtures for discovery.
-- [ ] Import permitted cinema names/locations using [OpenStreetMap](https://www.openstreetmap.org/) or licensed data; retain attribution and source metadata.
-- [ ] Start with 1–3 well-populated cities; expand only if time permits. City-specific cinema lists and simulated movie schedules must be internally consistent.
-- [ ] Provide deterministic seed data and graceful fallback when keys, network or external APIs are unavailable. Never expose secret API keys in web bundles.
-- [ ] Model movie metadata, cinemas/screens and screenings as extensions to the existing event model. Every bookable screening maps to a core event.
-- [ ] Generate clearly labelled demo showtimes, auditorium layouts and pricing. Do not represent them as verified live listings.
-- [ ] Add movie detail pages, date/showtime selection and cinema filtering.
+- [x] Integrate [OMDb](https://www.omdbapi.com/) server-side for movie metadata, posters, ratings and descriptions; cache results and show required attribution. Use curated titles or deterministic fixtures for discovery.
+- [x] Import permitted cinema names/locations using [OpenStreetMap](https://www.openstreetmap.org/) or licensed data; retain attribution and source metadata.
+- [x] Start with 1–3 well-populated cities; expand only if time permits. City-specific cinema lists and simulated movie schedules must be internally consistent.
+- [x] Provide deterministic seed data and graceful fallback when keys, network or external APIs are unavailable. Never expose secret API keys in web bundles.
+- [x] Model movie metadata, cinemas/screens and screenings as extensions to the existing event model. Every bookable screening maps to a core event.
+- [x] Generate clearly labelled demo showtimes, auditorium layouts and pricing. Do not represent them as verified live listings.
+- [x] Add movie detail pages, date/showtime selection and cinema filtering.
 
 ### 5D — Interactive seat selection · P1
 
-- [ ] Create per-screening seat inventory, readable row labels, aisle gaps and available/selected/booked states.
-- [ ] Add optional `seat_ids` to the booking API or a separate extension route while preserving `{ "tickets": 2 }` for all events, including screenings.
-- [ ] Keep a single inventory model: quantity-only bookings for assigned-seat screenings auto-allocate available seats; seat-specific bookings validate ownership of the screening and quantity. Both use the same transaction and locks.
-- [ ] Use a single event ticket price initially to preserve the brief's price formula. Show server-authoritative totals.
-- [ ] Enforce unique seat allocation for confirmed bookings and consistent event inventory. Cancellation releases the exact allocated seats. Admin capacity changes must maintain the same inventory invariant (for assigned seating, create corresponding seats transactionally or require layout-aware admin action).
-- [ ] Test concurrent seat selection, stale availability, invalid/duplicate seat IDs, quantity-only vs seat-specific contention and cancellation. Reject conflicts clearly and refresh the UI.
+- [x] Create per-screening seat inventory, readable row labels, aisle gaps and available/selected/booked states.
+- [x] Add optional `seat_ids` to the booking API or a separate extension route while preserving `{ "tickets": 2 }` for all events, including screenings.
+- [x] Keep a single inventory model: quantity-only bookings for assigned-seat screenings auto-allocate available seats; seat-specific bookings validate ownership of the screening and quantity. Both use the same transaction and locks.
+- [x] Use a single event ticket price initially to preserve the brief's price formula. Show server-authoritative totals.
+- [x] Enforce unique seat allocation for confirmed bookings and consistent event inventory. Cancellation releases the exact allocated seats. Admin capacity changes must maintain the same inventory invariant (for assigned seating, create corresponding seats transactionally or require layout-aware admin action).
+- [x] Test concurrent seat selection, stale availability, invalid/duplicate seat IDs, quantity-only vs seat-specific contention and cancellation. Reject conflicts clearly and refresh the UI.
 - [ ] Only if core is stable: add expiring seat holds with server-side expiry, ownership, atomic confirmation and release. Otherwise selection is local until booking confirmation; do not promise a reservation countdown that does not actually reserve seats.
+
+Verified locally with the [Bengaluru catalogue](docs/phase-5c-verification.md) and [seat transaction report](docs/phase-5d-verification.md). Selection remains local until confirmation. No Phase 5E implementation or Git operations were authorized for this refinement.
 
 ### 5E — Signature extras · P2
 

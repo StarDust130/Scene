@@ -2,7 +2,7 @@
 
 Your city. Your people. Your scene.
 
-A demo entertainment booking application for the Incubyte software craftsmanship assessment. Actual movie/venue metadata is planned; demo screening schedules, seating, pricing and ticket reservations will not represent live cinema inventory or real sales.
+A demo entertainment booking application for the Incubyte software craftsmanship assessment. The Bengaluru catalogue combines real film and cinema metadata with simulated screenings, seat availability, prices and reservations. No payment or admission is involved.
 
 **Status:** Scene supports authentication, event discovery, transactional demo bookings and admin event management on PostgreSQL.
 
@@ -16,7 +16,14 @@ A demo entertainment booking application for the Incubyte software craftsmanship
 ```bash
 bash setup.sh
 docker compose up -d --wait db
-(cd apps/api && uv run alembic upgrade head && uv run python -m scene_api.seed_events)
+(
+  cd apps/api
+  uv run alembic upgrade head
+  uv run python -m scene_api.seed_events
+  uv run python -m scene_api.cinema_import season
+  uv run python -m scene_api.cinema_import omdb  # optional
+  uv run python -m scene_api.cinema_import generate
+)
 npm run dev
 ```
 
@@ -77,14 +84,14 @@ The API reads `apps/api/.env` (gitignored) and process environment variables. On
 | `CORS_ORIGINS` | No | JSON list, for example `["http://localhost:5173"]`. |
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`. |
 | `JWT_SECRET` | In production | Signing key for access tokens. Generate it with `openssl rand -hex 32`. Development can use an ephemeral signing key. |
-| `OMDB_API_KEY` | No | Reserved for server-side OMDb movie metadata, posters, ratings and descriptions in the movie discovery phase. |
+| `OMDB_API_KEY` | No | Server-side OMDb enrichment. Use the raw key in the ignored API environment file. |
 | `DEMO_AUTH_ENABLED` | No | Defaults to `false`. Set to `true` to enable fresh, isolated reviewer sessions. |
 | `MESSAGE_CENTRAL_CUSTOMER_ID` | No | VerifyNow customer ID. Set along with the server-side auth token to enable SMS sign-in. |
 | `MESSAGE_CENTRAL_AUTH_TOKEN` | No | Current Message Central auth token for the configured customer. Keep it in the API environment. |
 
 Test mode requires an explicit `TEST_DATABASE_URL` with a database name ending in `_test`. Its database name must differ from the one in `DATABASE_URL`, and it cannot override the database name through the query string. Use a dedicated test database and role outside the bundled local Compose setup.
 
-Movie discovery is planned to use OMDb with deterministic local fixtures when the key or service is unavailable. Cinema showtimes, pricing and seat layouts will be clearly labelled as simulated. Bookings and inventory will use PostgreSQL.
+The default import uses the curated Bengaluru season. With no provider key, omit the OMDb step to use local title and release data. Previously imported metadata remains in PostgreSQL. Posters use provider URLs and need network access. See the [release and cinema sources](docs/phase-5c-verification.md) and [seat allocation tests](docs/phase-5d-verification.md).
 
 ## Database and migrations
 
@@ -176,9 +183,9 @@ docker compose up -d --wait db
 npm run dev
 ```
 
-Open `http://localhost:5173`, sign in as a customer or use **Try demo**, then browse **Discover**. Filter by name, venue, city, category, date or price. Open an event to see its description, scheduled time and availability. The seed computes the next weekly occurrence per category in IST and uses its local date in the event code. Rerun the same command to refresh the next seven days. The seed inserts missing event codes without resetting inventory, overwriting edits or reviving archived events. The sample events and venues are fictional. Repeated runs for the same occurrences insert zero rows.
+Open `http://localhost:5173`, sign in as a customer or use **Try demo**, then browse **Discover**. Bengaluru is the current service area. Use the header to optionally order cinemas by proximity. Submit an event name with Enter or the search icon. **Filters** adds venue, category, date and price ranges. A city filter is available when browsing all cities. **Movies** opens the film collection and showtimes. **Events** opens the full catalogue. **Account** shows the current identity and city preference. Open an event to see its description, scheduled time and availability. The seed computes the next weekly occurrence per category in IST and uses its local date in the event code. Rerun the same command to refresh the next seven days. The seed inserts missing event codes without resetting inventory, overwriting edits or reviving archived events. General demo events are fictional. External listings link out to their seller. Repeated runs for the same occurrences insert zero rows.
 
-To try event management, provision a local administrator with `(cd apps/api && uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin")`, sign in using email/password, then open **Admin**. Create an event with a new code and future start time, edit it, add seats, and confirm an archive. Reload to verify persistence.
+To try event management, provision a local administrator with `(cd apps/api && uv run python -m scene_api.provision_admin admin@example.com --name "Scene Admin")`, sign in using email/password, then open **Admin** and choose **Manage events**. Create an event with a new code and future start time, edit it, add seats, and confirm an archive. Reload to verify persistence.
 
 | Endpoint | Access and behavior |
 | --- | --- |
@@ -255,10 +262,25 @@ Callers own transaction boundaries: the session dependency rolls back on excepti
 
 ## Screenshots and test report
 
-Add actual screenshots and the final test report after implementing the product. No fabricated results.
+[Phase 5A and 5B verification](docs/phase-5ab-verification.md) includes commands, test counts, visual findings and limitations. The final submission report and AI conversation exports remain pending for Phase 6.
+
+![Discover with the simulated catalogue](docs/screenshots/phase-5ab/home-1440.jpg)
+
+[Phone sign-in](docs/screenshots/phase-5ab/phone-320.jpg) · [Mobile checkout](docs/screenshots/phase-5ab/quantity-390.jpg) · [Confirmation](docs/screenshots/phase-5ab/confirmation-390.jpg) · [Admin](docs/screenshots/phase-5ab/admin-1440.jpg)
 
 ## My AI Usage
 
 ChatGPT generated the initial scaffold and assisted with planning. OpenCode with DeepSeek V4.1 Flash implemented the Phase 1 backend foundation. The original implementation reported a test-first workflow. No separate RED or GREEN commits were recorded for Phase 1. The local history was later organized by feature and does not represent the original development sequence.
 
 Codex reviewed Phase 1 and reproduced defects in database isolation, credential handling and error responses. It added failing regression checks before the fixes, then ran the checks again against PostgreSQL. The review was performed in the working tree without commits. Before submission, store complete original assessment conversations in `prompts/` or provide full public share links.
+
+Codex implemented the Phase 5A and 5B interface, browser checks, test fixtures and documentation. The owner stopped further commits during implementation. See the phase report for the local history and observed test results.
+
+
+## Bengaluru reviewer walkthrough
+
+After setup, use **Movies** to open a film, choose a date and cinema, select seats, review the price and confirm. Check **My Bookings** for the stored total and seat labels. Cancel a future booking and reopen the same screening. General events still accept a ticket quantity. The reviewer demo remains opt-in.
+
+For administrator review, the owner runs the provisioning command above in a trusted terminal, supplies a unique password interactively and shares the assessment-only credentials privately. Use **Admin sign in**. The existing login and profile routes verify identity and the server independently guards every management action. Customer sign-up and demo access cannot grant the role.
+
+Use **Movies** in the workspace to manage provider metadata or a verified YouTube ID. **Screens** previews future layouts. **Screenings** creates a show, changes price or archives an unused occurrence. Run the generation command again to extend the week. For ordinary events use **Manage events** and **Inventory**. Keep assistant session exports for Phase 6 review.
