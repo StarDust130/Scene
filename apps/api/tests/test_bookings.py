@@ -612,3 +612,27 @@ def test_concurrency_last_seat_requests_wait_on_distinct_backends(booking_api: B
     assert statuses == [201, 409]
     assert len(api.rows()) == 1
     assert_balanced(api, 12, 11)
+
+
+def test_concurrency_idempotent_booking_replays_even_after_cancellation(
+    booking_api: BookingApi,
+) -> None:
+    api = booking_api
+    headers = {**api.headers[0], "Idempotency-Key": "fixture-unique-key"}
+
+    def book():
+        return api.client.post(api.path + "/book", json={"tickets": 3}, headers=headers)
+
+    first, second = race(book, book)
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] == second.json()["id"]
+    assert len(api.rows()) == 1
+    assert api.inventory() == (12, 7)
+    assert api.cancel(first.json()["id"]).status_code == 200
+    replay = book()
+    assert replay.json()["id"] == first.json()["id"]
+    assert replay.json()["status"] == "cancelled"
+    assert api.inventory() == (12, 10)
+    assert (
+        api.client.post(api.path + "/book", json={"tickets": 2}, headers=headers).status_code == 409
+    )
